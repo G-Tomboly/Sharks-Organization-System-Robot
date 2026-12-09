@@ -1,10 +1,7 @@
-/* Paleta oficial Sharks. Railroader: Bill Walker, FontStruct, CC BY-SA 3.0; https://fontstruct.com/fontstructions/show/353702/railroader_1 */
-@font-face{font-family:Railroader;src:local("Railroader"),url("https://db.onlinewebfonts.com/t/f3d2a88c4562ea975efdbc80213009a2.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+/* Paleta oficial Sharks. Tipografia original do SOS. */
 :root{--marsala-1:#590C1B;--marsala-2:#7D011C;--laranja-1:#C8502F;--laranja-2:#D77229;--creme:#F7F1EC;--sos-brand:var(--marsala-1);--sos-accent:var(--laranja-2);--sos-line:#e6d9d3;--sos-ink:#2b2025;--sos-muted:#705a60}
 body{background:var(--creme)!important}
 .shell>aside{background:linear-gradient(165deg,var(--marsala-1),var(--marsala-2))!important}
-.shell .brand strong,.shell h1,.shell .hero h2,.accessPanel h1{font-family:Railroader,"Arial Narrow",Inter,Arial,sans-serif;font-weight:400;letter-spacing:0}
-.shell .brand strong{font-size:29px}
 .shell .hero{background:linear-gradient(105deg,var(--marsala-1),var(--marsala-2))!important}
 .shell .sosRobotFeature{background:var(--marsala-2)!important}
 .shell .sosRobotFeature::before{background:linear-gradient(90deg,#590C1B 0%,#590C1Bdd 14%,#590C1B88 30%,transparent 57%)!important}
