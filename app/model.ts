@@ -55,6 +55,8 @@ export type Item = {
   title: string;
   area: string;
   owner: string;
+  ownerId?: string;
+  cadUrl?: string;
   status: string;
   date: string;
   start: string;

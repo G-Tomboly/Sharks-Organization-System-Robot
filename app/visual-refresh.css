@@ -130,3 +130,6 @@ body{background:#f7f5f5;color:var(--sos-ink);font-family:Inter,-apple-system,Bli
 @keyframes sos-backdrop-enter{from{opacity:0}to{opacity:1}}
 @keyframes sos-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.shell dialog[open],.shell dialog::backdrop,.sosSpinner{animation:none}.shell .navGroup .nav,.shell .primary,.shell .card,.shell .metrics button,.shell .row{transition:none}.shell .primary:not(:disabled):active{transform:none}}
+
+/* Vínculos de equipe e CAD */
+.fieldHelp{display:block;font-size:11px;line-height:1.45;font-weight:400;color:#715a60}.shell .personSelect{min-width:0}.shell .personSelect select{width:100%;min-width:0}.shell .subsystemCad{margin:8px 0 4px}.shell .subsystemCad a,.shell .subsystemCad button{display:inline-flex;align-items:center;gap:7px;border:1px solid #e4cbd0;background:#fcf3f5;color:#590c1b;padding:9px 11px;border-radius:8px;font-size:13px;font-weight:650;text-decoration:none;transition:background .15s}.shell .subsystemCad a:hover,.shell .subsystemCad button:hover{background:#f6e4e8}.shell .subsystemCad svg{flex-shrink:0}

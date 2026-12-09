@@ -2,6 +2,7 @@
 import {useState,useEffect,useRef} from 'react';
 import {CalendarDays,Flag,Target,ClipboardList,Lightbulb,Wrench,ShieldAlert,Download,Printer,Plus,Save,Trash2,ChevronRight} from 'lucide-react';
 import type {Item} from './model';
+import {PersonSelect} from './person-select';
 import {getClient,errorMessage} from './supabase';
 
 const groups = [
@@ -37,7 +38,10 @@ const groups = [
  {title:'Execução e validação',description:'Organizem os próximos passos e definam os critérios de aprovação.',fields:[
   ['milestones','Cronograma e marcos','Protótipo, congelamento do CAD, fabricação, integração e treino.'],
   ['resources','Recursos e orçamento','Materiais, peças, máquinas, orçamento e disponibilidade.'],
-  ['owners','Responsáveis e entregas','Programação, CAD e Mecânica: entregas, responsáveis e prazos.'],
+  ['ownerProgramming','Responsável · Programação','Selecione uma pessoa cadastrada.'],
+  ['ownerCad','Responsável · CAD','Selecione uma pessoa cadastrada.'],
+  ['ownerMechanical','Responsável · Mecânica','Selecione uma pessoa cadastrada.'],
+  ['owners','Entregas e prazos','Programação, CAD e Mecânica: descreva as entregas e prazos.'],
   ['tests','Plano de testes','Ensaios, condições, critérios de aprovação e evidências.'],
   ['decisions','Registro de decisões','Data, decisão, justificativa e o que ainda precisa ser aprovado.']]}
 ] as const;
@@ -107,7 +111,7 @@ export function SeasonPlanning({items,canEdit,isAdmin}:{items:Item[];canEdit:boo
  <Countdown title={chosen?.title||'Campeonato de referência'} date={target} endDate={chosen?.until}/>
  <section className="panel seasonMeta"><div className="seasonMetaHead"><h3>{pageTitle}</h3><span>{dirty?'Alterações não salvas':draft.updated_at?'Salvo':'Novo rascunho'}</span></div><div className="seasonMetaGrid"><label>Nome do plano / jogo<input disabled={!canEdit||busy} value={draft.title} maxLength={160} placeholder="Ex.: Estratégia inicial da temporada" onChange={e=>patch({title:e.target.value})}/></label><label>Temporada<input disabled={!canEdit||busy} type="number" min={1992} max={2100} value={draft.season||''} onChange={e=>patch({season:Number(e.target.value)})}/></label><label>Situação<select disabled={!canEdit||busy} value={draft.status} onChange={e=>patch({status:e.target.value as Plan['status']})}>{['Rascunho','Em revisão','Aprovado'].map(v=><option key={v}>{v}</option>)}</select></label><label>Campeonato<select disabled={!canEdit||busy} value={draft.tournament_id||''} onChange={e=>{const event=events.find(i=>i.id===e.target.value);patch({tournament_id:event?.id||null,target_date:event?.date||null})}}><option value="">Data manual / a definir</option>{draft.tournament_id&&!chosen&&<option value={draft.tournament_id}>Torneio removido · data salva</option>}{events.map(t=><option key={t.id} value={t.id}>{t.title} · {formatDate(t.date)}</option>)}</select></label><label>Data de início<input type="date" disabled={!canEdit||busy||!!chosen} value={target||''} onChange={e=>patch({target_date:e.target.value||null})}/></label></div><div className="seasonProgress"><span>{complete} de {total} tópicos preenchidos</span><strong>{Math.round(100*complete/total)}%</strong></div><div className="seasonTrack"><i style={{width:100*complete/total+'%'}}/></div></section>
  <div className="seasonTabs" role="group" aria-label="Etapas do planejamento">{groups.map((g,i)=><button type="button" key={g.title} aria-pressed={tab===i} className={tab===i?'selected':''} onClick={()=>T(i)}><span>{String(i+1).padStart(2,'0')}</span>{g.title}<small>{g.fields.filter(([k])=>draft.content[k]?.trim()).length}/{g.fields.length}</small></button>)}</div>
- <section className="panel seasonFields"><h3>{groups[tab].title}</h3><p>{groups[tab].description}</p>{groups[tab].fields.map(([key,label,placeholder])=><label key={key}>{label}<textarea disabled={!canEdit||busy} rows={3} maxLength={5000} placeholder={placeholder} value={draft.content[key]||''} onChange={e=>patch({content:{...draft.content,[key]:e.target.value}})}/></label>)}</section>
+ <section className="panel seasonFields"><h3>{groups[tab].title}</h3><p>{groups[tab].description}</p>{groups[tab].fields.map(([key,label,placeholder])=>['ownerProgramming','ownerCad','ownerMechanical'].includes(key)?<PersonSelect key={key} label={label} items={items} name={draft.content[key]||''} personId={draft.content[key+'Id']} disabled={!canEdit||busy} onChange={person=>patch({content:{...draft.content,[key]:person?.title||'',[key+'Id']:person?.id||''}})}/>:<label key={key}>{label}<textarea disabled={!canEdit||busy} rows={3} maxLength={5000} placeholder={placeholder} value={draft.content[key]||''} onChange={e=>patch({content:{...draft.content,[key]:e.target.value}})}/></label>)}</section>
  <div className="seasonActions"><button type="button" className="primary" disabled={!canEdit||busy||!dirty} onClick={()=>void save()}><Save size={17}/>{busy?'Salvando…':'Salvar planejamento'}</button><button type="button" onClick={()=>{try{exportPlan(draft,target,chosen?.title||'A definir','print')}catch(e){M(errorMessage(e))}}}><Printer size={17}/> Exportar PDF</button><button type="button" onClick={()=>exportPlan(draft,target,chosen?.title||'A definir','markdown')}><Download size={17}/> Exportar Markdown</button>{isAdmin&&draft.updated_at&&<button type="button" disabled={busy} onClick={()=>void remove()}><Trash2 size={16}/> Excluir</button>}</div>
  </>}</div></div></div>
 }
