@@ -1,4 +1,5 @@
 'use client';
+import {CURRENT_SEASON} from './current-season';
 import {useState,useEffect,useRef} from 'react';
 import {CalendarDays,Flag,Target,ClipboardList,Lightbulb,Wrench,ShieldAlert,Download,Printer,Plus,Save,Trash2,ChevronRight} from 'lucide-react';
 import type {Item} from './model';
@@ -65,7 +66,7 @@ export function ChampionshipCountdown({items,onNavigate}:{items:Item[];onNavigat
  const today=localDate();const next=tournaments(items).find(i=>(i.until||i.date)>=today);
  return <Countdown title={next?.title||'Próximo campeonato'} date={next?.date} endDate={next?.until} onNavigate={onNavigate}/>
 }
-function blank():Plan{const d=localDate();const year=Number(d.slice(0,4))+(d.slice(5,7)==='12'?1:0);return {id:crypto.randomUUID(),season:year,title:'',status:'Rascunho',tournament_id:null,target_date:null,content:{},revision:0,updated_at:''}}
+function blank():Plan{return {id:crypto.randomUUID(),season:CURRENT_SEASON,title:'',status:'Rascunho',tournament_id:null,target_date:null,content:{},revision:0,updated_at:''}}
 function escapeHtml(s:string){const entities:Record<string,string>={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};return s.replace(/[&<>"']/g,c=>entities[c]||c)}
 function exportPlan(plan:Plan,date:string|null,event:string,kind:'markdown'|'print'){
  const name=plan.title.trim()||'Planejamento da temporada';
