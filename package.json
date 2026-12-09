@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next dev",
     "typecheck": "tsc --noEmit",
-    "test": "tsc --strict --target es2020 --module commonjs --skipLibCheck --outDir .sos-test app/model.ts app/assistant-model.ts && node tests/assistant.test.cjs"
+    "test": "tsc --strict --target es2020 --module commonjs --skipLibCheck --outDir .sos-test app/model.ts app/assistant-model.ts app/spreadsheet-data.ts app/spreadsheet-reader.ts && node tests/assistant.test.cjs && node tests/spreadsheet.test.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.0.0",

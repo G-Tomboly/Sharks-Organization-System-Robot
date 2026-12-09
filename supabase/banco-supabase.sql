@@ -62,23 +62,26 @@ begin
 exception when others then return false;
 end; $$;
 create or replace function public.sharks_archived(i jsonb) returns boolean language sql immutable set search_path='' as $$
-  select coalesce(i->>'section'='Impact' or i->>'area'='Impact',false);
+  select coalesce(i->>'section'='Impact' or i->>'area'='Impact' or i->>'section'='Habilidades' or (i->>'section'='Competição' and coalesce(i->>'matchKind','')<>'Torneio'),false);
 $$;
 create or replace function public.sharks_validate(b jsonb) returns text language plpgsql set search_path='' as $$
-declare i jsonb; k text; opts jsonb := '{"Tarefas":["Planejado","Pronto","Em execução","Em validação","Concluído"],"Agenda do robô":["Reservado"],"Testes":["Planejado","Aprovado","Reprovado"],"Pessoas":["Aprendendo","Pratica com apoio","Pode ensinar"],"Compras":["Solicitado","Em compra","Recebido"],"Competição":["Pendente","Verificado"],"Subsistemas":["Ativo"],"Falhas":["Aberta","Em correção","Aguardando teste","Resolvida"],"Habilidades":["Aprendendo","Faz sozinho","Pode ensinar"],"Inventário":["Disponível","Em uso","Manutenção","Indisponível"],"Documentação":["Rascunho","Em revisão","Publicado"]}';
+declare i jsonb; k text; opts jsonb := '{"Tarefas":["Planejado","Pronto","Em execução","Em validação","Concluído"],"Agenda do robô":["Reservado"],"Testes":["Planejado","Aprovado","Reprovado"],"Pessoas":["Ativo","Inativo"],"Compras":["Solicitado","Em compra","Recebido"],"Competição":["Pendente","Verificado"],"Subsistemas":["Ativo"],"Falhas":["Aberta","Em correção","Aguardando teste","Resolvida"],"Inventário":["Disponível","Em uso","Manutenção","Indisponível"],"Documentação":["Rascunho","Em revisão","Publicado"]}';
   lookup jsonb := '{}'::jsonb; pred text;
 begin
   if b is null or jsonb_typeof(b) is distinct from 'object' or jsonb_typeof(b->'goal') is distinct from 'string' or trim(b->>'goal')='' or not public.sharks_valid_date(b->>'week') or jsonb_typeof(b->'items') is distinct from 'array' then return 'Confira a meta e a semana de referência.'; end if;
   if octet_length(b::text)>2000000 or jsonb_array_length(b->'items')>1000 then return 'Limite de 1000 registros ou 2 MB por painel.'; end if;
   for i in select value from jsonb_array_elements(b->'items') loop
-    if jsonb_typeof(i) is distinct from 'object' or not coalesce(opts->(i->>'section') ? (i->>'status'),false) or not coalesce(i->>'area' in ('Programação','Mecânica','Elétrica','CAD','Estratégia','Gestão'),false) then return 'Confira a seção, a área e a etapa do registro.'; end if;
+    if jsonb_typeof(i) is distinct from 'object' or not coalesce(opts->(i->>'section') ? (i->>'status'),false) or not coalesce(i->>'area' in ('Programação','CAD','Mecânica',''),false) then return 'Confira a seção, a área e a etapa do registro.'; end if;
+    if (i->>'section' in ('Subsistemas','Competição') or (i->>'section'='Pessoas' and i->>'personKind'='Técnico')) and i->>'area'<>'' then return 'Esta seção não possui área.'; end if;
+    if i->>'section'='Competição' and (coalesce(i->>'matchKind','')<>'Torneio' or coalesce(i->>'owner','')<>'') then return 'Cadastre um torneio sem responsável.'; end if;
+    if i->>'section'='Pessoas' and coalesce(i->>'personKind','Membro') not in ('Membro','Técnico') then return 'Tipo de pessoa inválido.'; end if;
     foreach k in array array['id','title','owner','block','start','end','note'] loop
       if jsonb_typeof(i->k) is distinct from 'string' then return 'Título ou identificador inválido.'; end if;
     end loop;
     if i->>'id'='' or trim(i->>'title')='' or lookup ? (i->>'id') then return 'Título ou identificador inválido.'; end if;
     lookup:=lookup || jsonb_build_object(i->>'id',i->>'section');
     if not public.sharks_valid_date(i->>'date') or not public.sharks_valid_date(i->>'week') then return 'Informe uma data válida.'; end if;
-    foreach k in array array['begin','why','place','method','cost','unit','version','environment','evidence','predecessors','person','cause','fix','matchKind','matchTime','gravity','urgency','trend','occurrence','detection','quantity','minimum','location'] loop
+    foreach k in array array['begin','why','place','method','cost','unit','version','environment','evidence','predecessors','person','cause','fix','matchKind','matchTime','gravity','urgency','trend','occurrence','detection','quantity','minimum','location','personKind','code','category','manufacturer','supplier','legacyArea'] loop
       if i ? k and jsonb_typeof(i->k) is distinct from 'string' then return 'Campo de planejamento inválido.'; end if;
     end loop;
     foreach k in array array['gravity','urgency','trend','occurrence','detection'] loop
@@ -93,12 +96,10 @@ begin
   for i in select value from jsonb_array_elements(b->'items') loop
     if coalesce(i->>'unit','')<>'' and (lookup->>(i->>'unit')) is distinct from 'Subsistemas' then return 'Revise o vínculo com o subsistema.'; end if;
     if coalesce(i->>'person','')<>'' and (lookup->>(i->>'person')) is distinct from 'Pessoas' then return 'Revise o vínculo com o integrante.'; end if;
-    if i->>'section'='Habilidades' and coalesce(i->>'person','')='' then return 'Selecione o integrante responsável por esta habilidade.'; end if;
     foreach pred in array string_to_array(coalesce(i->>'predecessors',''),'|') loop
       if pred<>'' and (lookup->>pred) is distinct from 'Tarefas' then return 'Revise as tarefas predecessoras.'; end if;
     end loop;
   end loop;
-  if exists(select 1 from jsonb_array_elements(b->'items') x where x->>'section'='Habilidades' group by x->>'person',lower(trim(x->>'title')) having count(*)>1) then return 'Já existe uma avaliação desta habilidade para o integrante.'; end if;
   if exists(with reservations as (select x->>'date' as d,x->>'start' as s,x->>'end' as e from jsonb_array_elements(b->'items') x where x->>'section'='Agenda do robô'), ordered as (select *,max(e) over(partition by d order by s,e rows between unbounded preceding and 1 preceding) as previous_end from reservations) select 1 from ordered where previous_end>s) then return 'Horário indisponível. Confira as outras reservas.'; end if;
   if exists(with recursive edges as (select x->>'id' as src,p as dst from jsonb_array_elements(b->'items') x cross join lateral unnest(string_to_array(coalesce(x->>'predecessors',''),'|')) p where x->>'section'='Tarefas' and p<>''), reach(src,dst) as (select src,dst from edges union select r.src,e.dst from reach r join edges e on e.src=r.dst) select 1 from reach where src=dst) then return 'As dependências formam um ciclo. Revise as predecessoras.'; end if;
   return null;
@@ -146,11 +147,33 @@ with dates as (select (now() at time zone 'America/Sao_Paulo')::date as d, date_
  seed_rows(id,section,title,area,status,note,start_time,end_time,ord) as (values
  ('t1','Tarefas','Ajustar o tracking de gamepiece','Programação','Em execução','Soltar o RB e verificar a retomada do joystick em cinco tentativas.','','',1),
  ('t2','Tarefas','Revisar o suporte da câmera','Mecânica','Em validação','','','',2),
- ('t3','Tarefas','Organizar o chicote do swerve','Elétrica','Pronto','','','',3),
- ('t4','Tarefas','Preparar percurso de teste','Estratégia','Concluído','','','',4),
+ ('t3','Tarefas','Organizar o chicote do swerve','','Pronto','','','',3),
+ ('t4','Tarefas','Preparar percurso de teste','','Concluído','','','',4),
  ('r1','Agenda do robô','Calibração da câmera','Programação','Reservado','','14:00','14:45',5),
- ('r2','Agenda do robô','Treino de aproximação','Estratégia','Reservado','','15:00','16:00',6))
+ ('r2','Agenda do robô','Treino de aproximação','','Reservado','','15:00','16:00',6))
 insert into public.sharks_workspace(id,body)
 select 1,jsonb_build_object('week',w,'goal','Validar o rastreamento de peças em movimento','items',jsonb_agg(jsonb_build_object('id',id,'section',section,'title',title,'area',area,'status',status,'note',note,'start',start_time,'end',end_time,'owner','','block','','date',d,'week',w) order by ord)) from seed_rows cross join dates group by w on conflict(id) do nothing;
+-- Atualiza o painel existente sem apagar dados ou alterar permissões.
+-- Registros antigos de habilidades/partidas/checklists permanecem no JSON histórico.
+do $$
+declare w public.sharks_workspace%rowtype; migrated jsonb;
+begin
+ select * into w from public.sharks_workspace where id=1 for update;
+ if not found then return; end if;
+ select jsonb_set(w.body,'{items}',coalesce(jsonb_agg(
+   case when public.sharks_archived(x) then x else
+    (case when x->>'area' not in ('Programação','CAD','Mecânica','') or x->>'section' in ('Subsistemas','Competição') or (x->>'section'='Pessoas' and x->>'personKind'='Técnico') then
+     case when coalesce(x->>'area','')<>'' then x||jsonb_build_object('legacyArea',x->>'area','area','') else x||jsonb_build_object('area','') end
+    else x end)
+    || case when x->>'section'='Pessoas' then jsonb_build_object('status',case when x->>'status'='Inativo' then 'Inativo' else 'Ativo' end,'personKind',coalesce(x->>'personKind','Membro')) else '{}'::jsonb end
+    || case when x->>'section'='Competição' then jsonb_build_object('owner','') else '{}'::jsonb end
+   end order by n),'[]'::jsonb)) into migrated
+ from jsonb_array_elements(w.body->'items') with ordinality t(x,n);
+ if migrated is distinct from w.body then
+   insert into public.sharks_audit(revision,actor,previous_body) values(w.revision+1,null,w.body);
+   update public.sharks_workspace set body=migrated,revision=w.revision+1 where id=1;
+ end if;
+end $$;
+
 notify pgrst, 'reload schema';
 commit;
