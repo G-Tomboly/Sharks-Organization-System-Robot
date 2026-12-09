@@ -110,3 +110,23 @@ body{background:#f7f5f5;color:var(--sos-ink);font-family:Inter,-apple-system,Bli
 .shell .sosRobotFeature figcaption{position:absolute;z-index:2;left:auto;right:8px;bottom:6px;padding:3px 6px;border-radius:3px;background:#25030dcc;color:white;font-size:11px;line-height:1.25;text-align:right}
 @media(max-width:850px){.shell .hero{grid-template-columns:minmax(0,55fr) minmax(0,45fr);min-height:225px}.shell .sosRobotFeature{min-height:225px}}
 @media(max-width:650px){.shell .hero{display:flex;flex-direction:column;min-height:0}.shell .heroContent{padding:24px 20px;width:100%;align-self:stretch}.shell .hero h2{font-size:26px;margin:12px 0 16px}.shell .sosRobotFeature{aspect-ratio:1.9;min-height:170px;width:100%}.shell .sosRobotFeature::before{background:linear-gradient(180deg,#590c1b,rgba(89,12,27,.35) 14%,transparent 32%)}.shell .sosRobotFeature figcaption{left:auto;right:8px;bottom:6px;font-size:10px}}
+
+/* Formulários e microinterações — marsala e laranja */
+.shell .navGroup .nav,.shell .primary,.shell .card,.shell .metrics button,.shell .row{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}
+.shell .primary:not(:disabled):active{transform:translateY(1px)}
+.shell button.card:hover{border-color:#b97583;box-shadow:0 4px 12px #590c1b12;filter:none}
+.shell dialog[open]{animation:sos-dialog-enter .2s cubic-bezier(.2,.8,.2,1) both}
+.shell dialog::backdrop{animation:sos-backdrop-enter .2s ease both}
+.shell dialog form{gap:16px}
+.shell dialog form label{color:#49232d}
+.shell dialog input,.shell dialog select,.shell dialog textarea{transition:border-color .16s,box-shadow .16s;min-height:40px}
+.shell dialog input[type=checkbox]{min-height:0}
+.shell dialog input:focus,.shell dialog select:focus,.shell dialog textarea:focus{outline:none;border-color:#9b4254;box-shadow:0 0 0 3px #590c1b12}
+.shell dialog .formFeedback{background:#fff2e9;color:#792a22;border:1px solid #e9b9a5;line-height:1.5;font-size:13px;overflow-wrap:anywhere}
+.shell dialog footer{padding-top:10px;border-top:1px solid #f0e5e8}
+.shell dialog .primary{min-width:100px;justify-content:center}
+.sosSpinner{width:14px;height:14px;border:2px solid #ffffff66;border-top-color:#fff;border-radius:50%;animation:sos-spin .75s linear infinite}
+@keyframes sos-dialog-enter{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes sos-backdrop-enter{from{opacity:0}to{opacity:1}}
+@keyframes sos-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.shell dialog[open],.shell dialog::backdrop,.sosSpinner{animation:none}.shell .navGroup .nav,.shell .primary,.shell .card,.shell .metrics button,.shell .row{transition:none}.shell .primary:not(:disabled):active{transform:none}}

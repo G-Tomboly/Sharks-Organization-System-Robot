@@ -19,7 +19,7 @@ begin
     if i->>'id'='' or trim(i->>'title')='' or lookup ? (i->>'id') then return 'Título ou identificador inválido.'; end if;
     lookup:=lookup || jsonb_build_object(i->>'id',i->>'section');
     if not public.sharks_valid_date(i->>'date') or not public.sharks_valid_date(i->>'week') then return 'Informe uma data válida.'; end if;
-    foreach k in array array['begin','why','place','method','cost','unit','version','environment','evidence','predecessors','person','cause','fix','matchKind','matchTime','gravity','urgency','trend','occurrence','detection','quantity','minimum','location','personKind','code','category','manufacturer','supplier','legacyArea'] loop
+    foreach k in array array['begin','why','place','method','cost','unit','version','environment','evidence','predecessors','person','cause','fix','matchKind','matchTime','gravity','urgency','trend','occurrence','detection','quantity','minimum','location','personKind','code','category','manufacturer','supplier','legacyArea','priority','quadrant','until','staffKind','tournament'] loop
       if i ? k and jsonb_typeof(i->k) is distinct from 'string' then return 'Campo de planejamento inválido.'; end if;
     end loop;
     foreach k in array array['gravity','urgency','trend','occurrence','detection'] loop
@@ -27,6 +27,7 @@ begin
     end loop;
     if i->>'section'='Inventário' and (coalesce(i->>'quantity','') !~ '^\d{1,8}$' or (coalesce(i->>'minimum','')<>'' and i->>'minimum' !~ '^\d{1,8}$')) then return 'Informe quantidades inteiras não negativas.'; end if;
     if coalesce(i->>'begin','')<>'' and (not public.sharks_valid_date(i->>'begin') or i->>'begin'>i->>'date') then return 'O início planejado precisa ocorrer até o prazo.'; end if;
+    if i->>'section'='Competição' and coalesce(i->>'until','')<>'' and (not public.sharks_valid_date(i->>'until') or i->>'until'<i->>'date') then return 'A data de término do torneio não pode ser anterior ao início.'; end if;
     if coalesce(i->>'cost','')<>'' and i->>'cost' !~ '^\d+(\.\d{1,2})?$' then return 'Informe um custo em reais com até duas casas decimais.'; end if;
     if coalesce(i->>'evidence','')<>'' and i->>'evidence' !~* '^https?://' then return 'Informe um link de evidência HTTP ou HTTPS.'; end if;
     if i->>'section'='Agenda do robô' and (i->>'start' !~ '^([01]\d|2[0-3]):[0-5]\d$' or i->>'end' !~ '^([01]\d|2[0-3]):[0-5]\d$' or i->>'start'>=i->>'end') then return 'Horário indisponível. Confira o início e o fim.'; end if;
@@ -52,10 +53,10 @@ begin
  if not found then return; end if;
  select jsonb_set(w.body,'{items}',coalesce(jsonb_agg(
    case when public.sharks_archived(x) then x else
-    (case when x->>'area' not in ('Programação','CAD','Mecânica','') or x->>'section' in ('Subsistemas','Competição') or (x->>'section'='Pessoas' and x->>'personKind'='Técnico') then
+    (case when x->>'area' not in ('Programação','CAD','Mecânica','') or x->>'section' in ('Subsistemas','Competição') or (x->>'section'='Pessoas' and coalesce(x->>'personKind',x->>'staffKind')='Técnico') then
      case when coalesce(x->>'area','')<>'' then x||jsonb_build_object('legacyArea',x->>'area','area','') else x||jsonb_build_object('area','') end
     else x end)
-    || case when x->>'section'='Pessoas' then jsonb_build_object('status',case when x->>'status'='Inativo' then 'Inativo' else 'Ativo' end,'personKind',coalesce(x->>'personKind','Membro')) else '{}'::jsonb end
+    || case when x->>'section'='Pessoas' then jsonb_build_object('status',case when x->>'status'='Inativo' then 'Inativo' else 'Ativo' end,'personKind',case when coalesce(x->>'personKind',x->>'staffKind')='Técnico' then 'Técnico' else 'Membro' end) else '{}'::jsonb end
     || case when x->>'section'='Competição' then jsonb_build_object('owner','') else '{}'::jsonb end
    end order by n),'[]'::jsonb)) into migrated
  from jsonb_array_elements(w.body->'items') with ordinality t(x,n);
