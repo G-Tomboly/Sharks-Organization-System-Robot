@@ -1,0 +1,308 @@
+:root {
+  --wine: #590c1b;
+  --line: #e8deda;
+  --muted: #715a60;
+}
+body {
+  font-family: Inter, system-ui, sans-serif;
+  line-height: 1.45;
+}
+.shell aside {
+  width: 224px;
+  padding: 0 14px;
+  scrollbar-width: thin;
+}
+.shell .navGroup .nav {
+  padding: 10px 12px;
+  line-height: 1.3;
+  gap: 10px;
+  align-items: center;
+  font-size: 14px;
+}
+.nav svg {
+  flex: none;
+}
+.shell .brand {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  padding: 18px 4px;
+  gap: 12px;
+}
+.shell .brand img {
+  width: 57px;
+  height: 55px;
+}
+.shell .brand > div {
+  font-size: 25px;
+  letter-spacing: 0.04em;
+}
+.shell .brand small {
+  font-size: 11px;
+  letter-spacing: 0.03em;
+}
+.shell .group {
+  color: #f4cfba;
+}
+.nav:not(.sel):hover {
+  background: #ffffff17;
+}
+main article {
+  padding-bottom: 108px;
+}
+.heading {
+  flex-wrap: wrap;
+}
+.heading h1 {
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+.panel h3 {
+  line-height: 1.3;
+}
+.row:hover,
+.card:hover,
+.metrics button:hover {
+  background: #fff8f4;
+}
+.panelHead,
+.panelHead > div,
+.row,
+.details,
+.card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.panelHead {
+  flex-wrap: wrap;
+}
+.panelHead button {
+  font-size: 14px;
+}
+.tools label {
+  max-width: 100%;
+  min-height: 44px;
+}
+.tools select,
+.tools input {
+  min-width: 0;
+  max-width: 100%;
+  color: var(--wine);
+}
+.tools {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.tools label:first-child {
+  flex: 1 1 260px;
+}
+.tools label:first-child input {
+  width: 100%;
+}
+.hero {
+  min-height: 245px;
+  display: flex;
+  align-items: center;
+  background: #590c1b;
+}
+.teamRobot {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 43%;
+  background: #590c1b;
+  display: flex;
+  justify-content: flex-end;
+}
+.teamRobot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 65%;
+  mask-image: linear-gradient(90deg, transparent, #000 24%);
+}
+.teamRobot a {
+  position: absolute;
+  right: 8px;
+  bottom: 7px;
+  font-size: 12px;
+  color: white;
+  background: #25030dcf;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.hero .heroContent {
+  width: 56%;
+  overflow-wrap: anywhere;
+}
+.priorities,
+.tournamentList {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 18px;
+  align-items: start;
+}
+.priorities p,
+.tournamentList p {
+  padding: 14px 20px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.tournamentList summary {
+  padding: 18px;
+  cursor: pointer;
+}
+.tournamentList h3 button {
+  font-size: 19px;
+  text-align: left;
+  padding: 0;
+  color: var(--wine);
+}
+.tournamentList small {
+  display: block;
+  margin-top: 6px;
+  color: var(--muted);
+}
+.card .priorityText {
+  color: #7d011c;
+  font-weight: 650;
+}
+.kanban .card {
+  line-height: 1.4;
+  padding: 14px;
+}
+.kanban h4 {
+  font-size: 14px;
+}
+.adminPanel h2 {
+  margin: 24px 0 8px;
+  font-size: 19px;
+}
+.adminPanel p {
+  line-height: 1.55;
+}
+.memberLine {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.memberLine span {
+  flex: 1 1 220px;
+}
+.memberLine button,
+.adminPanel > button {
+  border: 1px solid #d6b8b6;
+  padding: 7px 11px;
+  border-radius: 7px;
+  color: var(--wine);
+}
+.accessScreen {
+  background: linear-gradient(135deg, #570514, #7d011c 55%, #590c1b);
+  min-height: 100dvh;
+}
+.accessPanel {
+  padding: 32px;
+  border-radius: 16px;
+}
+.accessPanel form {
+  padding: 12px 0;
+  gap: 18px;
+}
+.accessPanel img {
+  display: block;
+  width: 88px;
+  margin: 0 auto 20px;
+}
+.accessPanel h1 {
+  font-size: 26px;
+  line-height: 1.16;
+  color: var(--wine);
+  letter-spacing: -0.03em;
+}
+.accessPanel:not(.adminPanel) h1 {
+  text-align: center;
+}
+.accessPanel > button {
+  display: block;
+  margin: 15px auto 0;
+}
+dialog form {
+  gap: 16px;
+  padding: 22px;
+}
+dialog form .pair > * {
+  min-width: 0;
+}
+dialog input,
+dialog select,
+dialog textarea {
+  font: 400 16px system-ui;
+}
+dialog footer {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding: 12px 0;
+}
+@media (max-width: 650px) {
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0;
+  }
+  .hero .heroContent {
+    width: 100%;
+    padding: 20px;
+  }
+  .teamRobot {
+    position: relative;
+    width: 100%;
+    height: 214px;
+    order: 2;
+  }
+  .teamRobot img {
+    mask-image: none;
+    object-position: center 68%;
+  }
+  .tools label {
+    flex: 1 1 140px;
+  }
+  .heading .primary {
+    min-height: 42px;
+  }
+  .pair {
+    grid-template-columns: 1fr;
+  }
+  .accessPanel {
+    padding: 20px;
+  }
+  .accessScreen {
+    padding: 14px;
+  }
+  .accessBar {
+    padding: 9px 14px;
+  }
+  .accessBar span {
+    overflow-wrap: anywhere;
+  }
+  .shell main header {
+    height: auto;
+    min-height: 56px;
+  }
+  .season {
+    display: none;
+  }
+}
+@media (min-width: 900px) {
+  .priorities {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .priorities section:last-child {
+    grid-column: 1/-1;
+  }
+}
+.priorities .panelHead {
+  border-top: 3px solid #7d011c;
+}
+.priorities section:first-child .panelHead {
+  border-color: #ff731d;
+}
