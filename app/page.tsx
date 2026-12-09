@@ -203,6 +203,10 @@ function Admin({
 }) {
   const [members, setMembers] = useState<Member[]>([]),
     [email, setEmail] = useState(''),
+    [newEmail, setNewEmail] = useState(''),
+    [newPassword, setNewPassword] = useState(''),
+    [newRole, setNewRole] = useState<'member' | 'admin'>('member'),
+    [showPassword, setShowPassword] = useState(false),
     [publicRead, setPublicRead] = useState(initialPublic),
     [busy, setBusy] = useState(false),
     [message, setMessage] = useState(''),
@@ -229,6 +233,42 @@ function Admin({
     } finally {
       setBusy(false);
     }
+  }
+  async function createAccount(e: FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    if (newPassword.length < 8 || new TextEncoder().encode(newPassword).length > 72) {
+      setMessage('Use uma senha com pelo menos 8 caracteres e no máximo 72 bytes.');
+      return;
+    }
+    if (newRole === 'admin' && !confirm('Criar esta conta com permissões administrativas?')) return;
+    const address = newEmail.trim().toLowerCase();
+    const password = newPassword;
+    setNewPassword('');
+    setShowPassword(false);
+    await act(async () => {
+      const { data: sessionData, error: sessionError } = await getClient().auth.getSession();
+      if (sessionError || !sessionData.session) throw new Error('Entre novamente no SOS.');
+      const { data, error } = await getClient().functions.invoke('sos-create-user', {
+        body: { email: address, password, role: newRole },
+        headers: { Authorization: 'Bearer ' + sessionData.session.access_token },
+      });
+      if (error) {
+        let detail = 'Não foi possível criar a conta. Confira a lista de usuários e tente novamente.';
+        try {
+          const response = error.context;
+          if (response instanceof Response) {
+            const body = await response.json();
+            if (typeof body?.error === 'string') detail = body.error;
+          }
+        } catch {}
+        await load();
+        throw new Error(detail);
+      }
+      if (!data?.ok) throw new Error(data?.error || 'Não foi possível confirmar a criação da conta.');
+      setNewEmail('');
+      setNewRole('member');
+    }, 'Conta criada e autorizada. O novo usuário já pode entrar no SOS.');
   }
   async function changeRole(m: Member) {
     const role = m.role === 'admin' ? 'member' : 'admin';
@@ -259,7 +299,35 @@ function Admin({
     <div className="accessScreen">
       <section className="accessPanel adminPanel">
         <h1>Administradores e acesso</h1>
-        <p>Crie e confirme as contas em Authentication → Users no Supabase antes de autorizar.</p>
+        <p className="adminIntro">Crie contas, defina permissões e gerencie quem pode acessar o SOS.</p>
+        <div className="adminCreateCard">
+          <h2>Criar usuário</h2>
+          <p>O usuário receberá acesso imediato com o e-mail e a senha definidos. Confira o endereço antes de confirmar.</p>
+          <form onSubmit={createAccount} aria-busy={busy} autoComplete="off">
+            <label>
+              E-mail
+              <input type="email" autoComplete="off" required maxLength={254} placeholder="nome@exemplo.com" value={newEmail} onChange={e => setNewEmail(e.target.value)} disabled={busy} />
+            </label>
+            <label>
+              Senha inicial
+              <div className="adminPasswordField">
+                <input type={showPassword ? 'text' : 'password'} autoComplete="new-password" required minLength={8} maxLength={72} placeholder="Mínimo de 8 caracteres" value={newPassword} onChange={e => setNewPassword(e.target.value)} disabled={busy}/>
+                <button type="button" onClick={() => setShowPassword(v => !v)} aria-pressed={showPassword} disabled={busy}>{showPassword ? 'Ocultar' : 'Mostrar'}</button>
+              </div>
+            </label>
+            <label>
+              Nível de acesso
+              <select value={newRole} onChange={e => setNewRole(e.target.value as 'member' | 'admin')} disabled={busy}>
+                <option value="member">Integrante</option>
+                <option value="admin">Administrador</option>
+              </select>
+            </label>
+            <button className="primary" type="submit" disabled={busy}>{busy ? 'Processando…' : 'Criar usuário'}</button>
+          </form>
+        </div>
+        {message && <p className="adminFeedback" role="status" aria-live="polite">{message}</p>}
+        <h2>Autorizar conta existente</h2>
+        <p>Se a conta já existe no Supabase, autorize seu acesso sem alterar a senha.</p>
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -346,7 +414,7 @@ function Admin({
             </span>
           </div>
         ))}
-        {message && <p role="status">{message}</p>}
+
       </section>
     </div>
   );

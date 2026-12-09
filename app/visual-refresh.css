@@ -105,11 +105,11 @@ body{background:#f7f5f5;color:var(--sos-ink);font-family:Inter,-apple-system,Bli
 .shell .heroContent>small{font-size:13px;color:#f4cfba;line-height:1.5}
 .shell .sosRobotFeature{min-height:245px;margin:0;position:relative;isolation:isolate;background:#590c1b}
 .shell .sosRobotFeature img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 77%}
-.shell .sosRobotFeature::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#590c1b 0%,rgba(89,12,27,.88) 8%,rgba(89,12,27,.42) 22%,rgba(89,12,27,0) 40%);pointer-events:none}
+.shell .sosRobotFeature::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(90deg,#590c1b 0%,rgba(89,12,27,.94) 12%,rgba(89,12,27,.65) 28%,rgba(89,12,27,.23) 42%,rgba(89,12,27,0) 53%);pointer-events:none}
 .shell .sosRobotFeature::after{background:linear-gradient(0deg,rgba(32,4,12,.26),transparent 25%);z-index:1}
 .shell .sosRobotFeature figcaption{position:absolute;z-index:2;left:auto;right:8px;bottom:6px;padding:3px 6px;border-radius:3px;background:#25030dcc;color:white;font-size:11px;line-height:1.25;text-align:right}
 @media(max-width:850px){.shell .hero{grid-template-columns:minmax(0,55fr) minmax(0,45fr);min-height:225px}.shell .sosRobotFeature{min-height:225px}}
-@media(max-width:650px){.shell .hero{display:flex;flex-direction:column;min-height:0}.shell .heroContent{padding:24px 20px;width:100%;align-self:stretch}.shell .hero h2{font-size:26px;margin:12px 0 16px}.shell .sosRobotFeature{aspect-ratio:1.9;min-height:170px;width:100%}.shell .sosRobotFeature::before{background:linear-gradient(180deg,#590c1b,rgba(89,12,27,.35) 14%,transparent 32%)}.shell .sosRobotFeature figcaption{left:auto;right:8px;bottom:6px;font-size:10px}}
+@media(max-width:650px){.shell .hero{display:flex;flex-direction:column;min-height:0}.shell .heroContent{padding:24px 20px;width:100%;align-self:stretch}.shell .hero h2{font-size:26px;margin:12px 0 16px}.shell .sosRobotFeature{aspect-ratio:1.9;min-height:170px;width:100%}.shell .sosRobotFeature::before{background:linear-gradient(180deg,#590c1b,rgba(89,12,27,.45) 19%,transparent 40%)}.shell .sosRobotFeature figcaption{left:auto;right:8px;bottom:6px;font-size:10px}}
 
 /* Formulários e microinterações — marsala e laranja */
 .shell .navGroup .nav,.shell .primary,.shell .card,.shell .metrics button,.shell .row{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,transform .18s ease}

@@ -306,3 +306,6 @@ dialog footer {
 .priorities section:first-child .panelHead {
   border-color: #ff731d;
 }
+
+/* Criação de contas — painel restrito aos administradores */
+.adminPanel{max-width:760px;width:100%}.adminPanel .adminIntro{color:#715a60;margin:0 0 20px}.adminCreateCard{background:#fff9f8;border:1px solid #ead8d9;border-radius:13px;padding:20px;margin-bottom:14px}.adminPanel .adminCreateCard h2{margin:0 0 8px;color:#590c1b}.adminCreateCard p{font-size:13px;color:#715a60}.adminCreateCard form{padding:18px 0 0;gap:14px}.adminCreateCard select{border:1px solid #d9c6c0;border-radius:7px;padding:11px;background:#fff;color:#49232d;width:100%}.adminPasswordField{display:flex;align-items:stretch;gap:8px}.adminPasswordField input{flex:1;min-width:0}.adminPasswordField button{font-size:12px;flex:none;color:#590c1b;border:1px solid #d9c6c0;border-radius:7px;padding:0 12px;background:white}.adminCreateCard .primary{background:#590c1b;color:#fff;justify-content:center;min-height:44px;border-radius:8px}.adminFeedback{border:1px solid #e7c5b7;padding:12px 15px;border-radius:8px;background:#fff3eb;color:#6f2525;font-size:14px;overflow-wrap:anywhere}.adminCreateCard input:focus,.adminCreateCard select:focus{outline:2px solid #b56d79;outline-offset:2px}@media(max-width:650px){.adminCreateCard{padding:14px}.adminPasswordField button{padding:0 9px}}
