@@ -1,0 +1,18 @@
+/* Paleta oficial Sharks. Railroader: Bill Walker, FontStruct, CC BY-SA 3.0; https://fontstruct.com/fontstructions/show/353702/railroader_1 */
+@font-face{font-family:Railroader;src:local("Railroader"),url("https://db.onlinewebfonts.com/t/f3d2a88c4562ea975efdbc80213009a2.woff2") format("woff2");font-style:normal;font-weight:400;font-display:swap}
+:root{--marsala-1:#590C1B;--marsala-2:#7D011C;--laranja-1:#C8502F;--laranja-2:#D77229;--creme:#F7F1EC;--sos-brand:var(--marsala-1);--sos-accent:var(--laranja-2);--sos-line:#e6d9d3;--sos-ink:#2b2025;--sos-muted:#705a60}
+body{background:var(--creme)!important}
+.shell>aside{background:linear-gradient(165deg,var(--marsala-1),var(--marsala-2))!important}
+.shell .brand strong,.shell h1,.shell .hero h2,.accessPanel h1{font-family:Railroader,"Arial Narrow",Inter,Arial,sans-serif;font-weight:400;letter-spacing:0}
+.shell .brand strong{font-size:29px}
+.shell .hero{background:linear-gradient(105deg,var(--marsala-1),var(--marsala-2))!important}
+.shell .sosRobotFeature{background:var(--marsala-2)!important}
+.shell .sosRobotFeature::before{background:linear-gradient(90deg,#590C1B 0%,#590C1Bdd 14%,#590C1B88 30%,transparent 57%)!important}
+.shell .navGroup .nav.sel{background:var(--laranja-2)!important;color:#280d0a!important}
+.shell .navGroup .nav.sel:hover{background:var(--laranja-1)!important;color:white!important}
+.shell .primary,.accessPanel .primary,.sos-launch{background:var(--marsala-1)!important;color:white!important}
+.shell .primary:hover,.accessPanel .primary:hover{background:var(--marsala-2)!important}
+.shell .hero .progress i,.engBar:last-of-type i,.bar,.season i{background:var(--laranja-2)!important}
+.shell .teamOrg dl div,.pointHero{border-left-color:var(--laranja-1)!important}
+.accessScreen{background:linear-gradient(135deg,var(--marsala-1),var(--marsala-2))!important}
+.stockPanel{margin:0 0 18px;overflow:hidden}.stockPanel .panelHead small{font-size:12px;color:#705a60;display:block;margin-top:4px}.stockMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:18px}.stockMetrics>div{border:1px solid #e6d9d3;background:var(--creme);border-radius:10px;padding:14px;display:grid;gap:5px}.stockMetrics strong{font-size:clamp(18px,2vw,27px);color:var(--marsala-1);overflow-wrap:anywhere}.stockMetrics small{font-size:12px;color:#705a60}.stockNote{padding:9px 18px;color:#705a60;font-size:12px;line-height:1.55}.stockNote.stockWarn{color:var(--marsala-1);background:#f7e5db;margin:0 18px 12px;border-radius:8px;border-left:3px solid var(--laranja-1)}.stockTable{overflow:auto}.stockTable table{border-collapse:collapse;width:100%;min-width:760px;font-size:13px;text-align:left}.stockTable th,.stockTable td{padding:13px 16px;border-bottom:1px solid #e6d9d3;vertical-align:middle}.stockTable th{color:var(--marsala-1);background:var(--creme);font-size:12px}.stockTable small{display:block;color:#705a60;font-size:11px;margin-top:4px}.stockName{text-align:left;color:var(--marsala-1);font-weight:650;padding:0}.stockState{display:inline-block;padding:4px 7px;border-radius:6px;background:var(--creme);font-size:11px;margin-top:6px;color:#705a60}.stockState.critical{background:var(--marsala-1);color:#fff}.stockState.warn{background:#f6ddce;color:#732c18}.stockTable .primary{font-size:12px;white-space:nowrap}.stockNote button{color:var(--marsala-1);font-weight:650;text-decoration:underline}@media(max-width:650px){.stockMetrics{grid-template-columns:repeat(2,minmax(0,1fr));padding:12px}.stockMetrics>div{padding:11px}.stockPanel .stockNote{padding:9px 12px}.stockPanel .stockWarn{margin:0 12px 12px}}

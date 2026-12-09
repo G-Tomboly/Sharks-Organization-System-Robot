@@ -1,6 +1,6 @@
 /* SOS — visual refresh. Presentation only; application state and data untouched. */
-:root{--sos-ink:#2b2025;--sos-muted:#70636a;--sos-brand:#570d22;--sos-accent:#f47c36;--sos-surface:#fff;--sos-line:#e9e2e3;--sos-radius:14px;--sos-shadow:0 3px 14px #38131f08}
-body{background:#f7f5f5;color:var(--sos-ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+:root{--sos-ink:#2b2025;--sos-muted:#70636a;--sos-brand:#590C1B;--sos-accent:#D77229;--sos-surface:#fff;--sos-line:#e9e2e3;--sos-radius:14px;--sos-shadow:0 3px 14px #38131f08}
+body{background:#F7F1EC;color:var(--sos-ink);font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-font-smoothing:antialiased}
 .shell>aside{width:236px;background:linear-gradient(170deg,#521022 0%,#370a19 78%);padding:0 14px;scrollbar-width:thin;scrollbar-color:#905467 transparent}
 .shell .brand{padding:24px 8px 20px;gap:5px;border-bottom:1px solid #ffffff24}
 .shell .brand img{width:92px;height:85px}
@@ -30,7 +30,7 @@ body{background:#f7f5f5;color:var(--sos-ink);font-family:Inter,-apple-system,Bli
 .shell .heroProgressLabel{display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:390px;color:#f8e5ea;font-size:12px;margin-bottom:9px}
 .shell .heroProgressLabel strong{color:#ffcfb5;font-size:14px;font-variant-numeric:tabular-nums}
 .shell .hero .progress{width:100%;max-width:390px;height:7px;background:#ffffff24;border-radius:999px;margin-bottom:10px}
-.shell .hero .progress i{background:#ff9b5c;border-radius:999px}
+.shell .hero .progress i{background:#D77229;border-radius:999px}
 .shell .heroContent>small{color:#ead0d9;line-height:1.5}
 .sosRobotFeature{position:relative;overflow:hidden;min-width:0;min-height:330px;margin:0;background:#341321}
 .sosRobotFeature img{display:block;width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:center 56%}
@@ -66,7 +66,7 @@ body{background:#f7f5f5;color:var(--sos-ink);font-family:Inter,-apple-system,Bli
 .shell .teamOrg{padding:23px;margin-top:18px}
 .shell .teamOrg h2{font-size:18px}
 .shell .teamOrg dl{gap:20px}
-.shell .teamOrg dl div{border-color:#d57458}
+.shell .teamOrg dl div{border-color:#C8502F}
 .shell .teamOrg dt{font-size:12px;color:var(--sos-muted)}
 .shell .teamOrg dd{font-size:14px;line-height:1.55}
 .shell .priorities .panel>p{font-size:13px;line-height:1.5;padding:14px 20px}
@@ -82,26 +82,26 @@ body{background:#f7f5f5;color:var(--sos-ink);font-family:Inter,-apple-system,Bli
 .shell dialog::backdrop{background:#210d18a3;backdrop-filter:blur(2px)}
 .shell .importPanel{padding:16px}
 .shell .importPanel .panelHead{padding:0 0 14px}
-.shell .sos-launch{background:#570d22}
+.shell .sos-launch{background:#590C1B}
 @media(min-width:851px) and (max-width:1100px){.shell>aside{width:205px}.shell .hero{grid-template-columns:1.1fr 1fr;min-height:300px}.sosRobotFeature{min-height:300px}.shell .metrics button{padding:14px}.shell .metrics strong{font-size:27px}}
 @media(max-width:850px){.shell>aside{width:238px}.shell .hero{min-height:300px}.sosRobotFeature{min-height:300px}}
 @media(max-width:650px){.shell article{padding:24px 16px 80px}.shell .heading{align-items:flex-start}.shell .heading .primary{padding:9px 12px;font-size:12px;flex:none}.shell h1{font-size:26px}.shell .hero{display:flex;flex-direction:column-reverse;min-height:0}.shell .heroContent{padding:23px;width:100%;align-self:stretch}.shell .hero h2{font-size:26px;margin:12px 0 21px}.sosRobotFeature{min-height:0;aspect-ratio:1.4}.sosRobotFeature img{object-position:center 60%}.shell .metrics{gap:10px;margin:14px 0 20px}.shell .metrics button{padding:14px 12px}.shell .metricIcon{width:31px;height:31px}.shell .metrics strong{font-size:28px}.shell .metrics span{font-size:12px}.shell .panelHead{padding:15px}.shell .row{padding:12px}.shell .tools label{max-width:100%}.shell .tools input{width:100%}.shell .teamOrg{padding:17px}.shell dialog form{padding:18px}.shell .pair{gap:9px}.shell .sosRobotFeature figcaption{bottom:12px;left:15px}}
 @media(prefers-reduced-motion:reduce){.shell .metrics button,.shell .nav,.shell .row{transition:none}.shell .metrics button:hover{transform:none}}
 
 /* Marsala original da Sharks — faixa principal conforme referência */
-:root{--sos-brand:#590c1b;--sos-accent:#ff731d}
-.shell>aside{background:linear-gradient(170deg,#570514 0%,#590c1b 62%,#450713 100%)}
-.shell .navGroup .nav.sel{background:#ff731d;color:#39040e;box-shadow:none}
+:root{--sos-brand:#590c1b;--sos-accent:#D77229}
+.shell>aside{background:linear-gradient(170deg,#590C1B 0%,#590c1b 62%,#7D011C 100%)}
+.shell .navGroup .nav.sel{background:#D77229;color:#39040e;box-shadow:none}
 .shell .navGroup .nav.sel svg{color:inherit}
 .shell .primary:hover,.accessPanel .primary:hover{background:#7d011c}
 .shell .sos-launch{background:#590c1b}
-.shell .hero{position:relative;display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);min-height:245px;padding:0;border-radius:13px;background:linear-gradient(105deg,#590c1b 0%,#590c1b 58%,#650e20 100%);box-shadow:none;overflow:hidden}
+.shell .hero{position:relative;display:grid;grid-template-columns:minmax(0,58fr) minmax(0,42fr);min-height:245px;padding:0;border-radius:13px;background:linear-gradient(105deg,#590c1b 0%,#590c1b 58%,#7D011C 100%);box-shadow:none;overflow:hidden}
 .shell .heroContent{position:relative;z-index:2;width:auto;max-width:none;align-self:center;padding:30px 28px;pointer-events:auto}
 .shell .heroLabel{font:700 12px/1.3 monospace;letter-spacing:1.65px;color:#ffab76;gap:8px}
 .shell .heroLabel button{background:none;border:0;border-radius:0;padding:0 4px;color:#f4cfba}
 .shell .hero h2{color:#fff;font-size:clamp(27px,2.7vw,39px);line-height:1.15;font-weight:760;letter-spacing:-.8px;margin:12px 0 16px;max-width:680px}
 .shell .hero .progress{width:220px;max-width:100%;height:5px;background:#914353;border-radius:999px;margin-bottom:9px}
-.shell .hero .progress i{background:#ff731d}
+.shell .hero .progress i{background:#D77229}
 .shell .heroContent>small{font-size:13px;color:#f4cfba;line-height:1.5}
 .shell .sosRobotFeature{min-height:245px;margin:0;position:relative;isolation:isolate;background:#590c1b}
 .shell .sosRobotFeature img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 77%}

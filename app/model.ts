@@ -88,6 +88,14 @@ export type Item = {
   quantity?: string;
   location?: string;
   minimum?: string;
+  stockTarget?: string;
+  weeklyUse?: string;
+  leadDays?: string;
+  reserved?: string;
+  packSize?: string;
+  unitPrice?: string;
+  stockId?: string;
+  stockReceipt?: string;
   personKind?: string;
   code?: string;
   category?: string;

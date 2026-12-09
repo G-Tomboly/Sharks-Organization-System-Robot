@@ -195,7 +195,7 @@ main article {
   color: var(--wine);
 }
 .accessScreen {
-  background: linear-gradient(135deg, #570514, #7d011c 55%, #590c1b);
+  background: linear-gradient(135deg, #590C1B, #7d011c 55%, #590c1b);
   min-height: 100dvh;
 }
 .accessPanel {
@@ -304,7 +304,7 @@ dialog footer {
   border-top: 3px solid #7d011c;
 }
 .priorities section:first-child .panelHead {
-  border-color: #ff731d;
+  border-color: #D77229;
 }
 
 /* Criação de contas — painel restrito aos administradores */

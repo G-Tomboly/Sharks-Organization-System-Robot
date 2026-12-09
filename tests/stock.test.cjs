@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict');const {stockPlan,applyStockReceipt}=require('../.sos-test/stock-model.js');
+const base={area:'Mecânica',owner:'',status:'Disponível',date:'2027-01-01',week:'2026-12-28',start:'',end:'',block:'',note:''};
+const item={...base,id:'s',section:'Inventário',title:'Rolamento',code:'R1',quantity:'3',minimum:'5',weeklyUse:'7',leadDays:'7',stockTarget:'20',reserved:'1',packSize:'5',unitPrice:'10'};
+const order={...base,id:'p',section:'Compras',title:'Rolamento',stockId:'s',status:'Solicitado',quantity:'8'};
+let p=stockPlan([item,order])[0];assert.equal(p.available,2);assert.equal(p.reorder,12);assert.equal(p.pending,8);assert.equal(p.amount,10);assert.equal(p.cost,100);
+assert.equal(stockPlan([item,{...order,stockId:'',code:'R1'}])[0].pending,8);
+assert.equal(stockPlan([item,{...order,stockId:'',code:'R1'},{...item,id:'s2'}]).find(x=>x.item.id==='s').pending,0);
+assert.equal(stockPlan([{...item,quantity:'30'},order])[0].amount,0);
+assert.equal(stockPlan([{...item,quantity:'0',minimum:'0',weeklyUse:'',stockTarget:'',reserved:'0',packSize:'1'}])[0].amount,1);
+assert.equal(stockPlan([item,{...order,status:'Recebido'}])[0].pending,0);
+let b=applyStockReceipt({goal:'teste',week:base.week,items:[item,order]},{...order,status:'Recebido'});assert.equal(b.items.find(i=>i.id==='s').quantity,'11');let received=b.items.find(i=>i.id==='p');assert.ok(received.stockReceipt);b=applyStockReceipt(b,received);assert.equal(b.items.find(i=>i.id==='s').quantity,'11');assert.throws(()=>applyStockReceipt(b,{...received,status:'Solicitado'}));console.log('Estoque: 9 cenários passaram.');
