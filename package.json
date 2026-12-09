@@ -1,0 +1,28 @@
+{
+  "name": "sharks-organization-system",
+  "version": "2.0.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next dev",
+    "typecheck": "tsc --noEmit",
+    "test": "tsc --strict --target es2020 --module commonjs --skipLibCheck --outDir .sos-test app/model.ts app/assistant-model.ts && node tests/assistant.test.cjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.0.0",
+    "lucide-react": "^1.31.0",
+    "next": "16.3.4",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "typescript": "5.9.3"
+  }
+}

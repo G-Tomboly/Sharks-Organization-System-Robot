@@ -1,0 +1,112 @@
+{
+  "2023": {
+    "record": [
+      9,
+      5,
+      0
+    ],
+    "events": [
+      [
+        "Brazil Regional",
+        10,
+        "9–5–0"
+      ]
+    ],
+    "awards": [],
+    "epa": 23.11
+  },
+  "2024": {
+    "record": [
+      8,
+      4,
+      0
+    ],
+    "events": [
+      [
+        "Brazil Regional",
+        5,
+        "8–4–0"
+      ]
+    ],
+    "awards": [
+      [
+        "Gracious Professionalism Award",
+        "Brazil Regional"
+      ]
+    ],
+    "epa": 17.09
+  },
+  "2025": {
+    "record": [
+      28,
+      14,
+      0
+    ],
+    "events": [
+      [
+        "Regional Brazil - Brasilia",
+        7,
+        "10–4–0"
+      ],
+      [
+        "Regional Brazil - São Paulo",
+        2,
+        "13–5–0"
+      ],
+      [
+        "Daly Division",
+        48,
+        "5–5–0"
+      ]
+    ],
+    "awards": [
+      [
+        "Engineering Inspiration Award",
+        "FIRST Championship - FIRST Robotics Competition - Daly Division"
+      ],
+      [
+        "Innovation in Control Award sponsored by nVent",
+        "Regional Brazil - São Paulo"
+      ],
+      [
+        "Regional Finalists",
+        "Regional Brazil - São Paulo"
+      ],
+      [
+        "Autonomous Award",
+        "Regional Brazil - Brasilia"
+      ],
+      [
+        "Regional Winners\r\n     FIRST Championship Qualifying Award",
+        "Regional Brazil - Brasilia"
+      ]
+    ],
+    "epa": 46.58
+  },
+  "2026": {
+    "record": [
+      11,
+      13,
+      0
+    ],
+    "events": [
+      [
+        "Regional Brazil - Festival SESI de Educação",
+        15,
+        "7–5–0"
+      ],
+      [
+        "Regional Brazil - SESI OSASCO",
+        35,
+        "4–8–0"
+      ]
+    ],
+    "awards": [
+      [
+        "Innovation in Control Award sponsored by nVent",
+        "Regional Brazil - SESI OSASCO"
+      ]
+    ],
+    "epa": 45.51
+  }
+}

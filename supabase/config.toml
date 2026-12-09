@@ -1,0 +1,4 @@
+project_id = "sharks-organization-system"
+
+[functions.sos-assistant]
+verify_jwt = true
