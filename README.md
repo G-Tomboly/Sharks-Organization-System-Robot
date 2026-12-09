@@ -96,3 +96,4 @@ Não é necessária para usar o SOS. Se o responsável adulto pela equipe decidi
 ### O que ainda não foi implementado
 O armazenamento continua em JSON único, com o limite existente de 1000 registros/2 MB, evitando uma migração destrutiva de dados. Permissões por área, integração automática GitHub/Onshape/TBA, notificações push, PWA offline, RACI/CPM completos e QR codes não fazem parte desta entrega. Auditoria registra snapshots completos e deve ser monitorada quanto ao espaço consumido. Antes de uso real, valide o SQL, a compilação e os fluxos em duas contas diferentes.
 # Sharks-Organization-System-SOS-
+# Sharks-Organization-System-SOS-
