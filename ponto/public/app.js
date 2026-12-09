@@ -1,7 +1,7 @@
 const URL_BASE='https://xbhpiiihyyauzifxdsqc.supabase.co';
 const KEY='sb_publishable_CAFWLOglJqytQrP-h1rVvw_vpa8Rune';
 const $=id=>document.getElementById(id);
-let session=null,working=false,refreshing=null,report=null,version=0,stream=null,action=null,extraData=null,weekReport=null,requestBusy=false;
+let session=null,working=false,refreshing=null,report=null,version=0,stream=null,action=null,extraData=null,requestBusy=false;
 try{session=JSON.parse(sessionStorage.getItem('sharks-ponto-session')||'null')}catch{}
 function remember(data){session=data;try{data?sessionStorage.setItem('sharks-ponto-session',JSON.stringify(data)):sessionStorage.removeItem('sharks-ponto-session')}catch{}}
 function message(s){$('message').textContent=s;$('pointFeedback').textContent=session?s:''}
@@ -49,24 +49,17 @@ async function confirmPunch(){
 }
 $('entry').onclick=()=>openCamera('entrada');$('exit').onclick=()=>openCamera('saida');$('capture').onclick=confirmPunch;$('cancelCamera').onclick=()=>{if(!working){closeCamera();render()}};
 $('refresh').onclick=()=>{if(!working&&!action)load()};
-$('logout').onclick=async()=>{if(working||requestBusy)return;const old=session;remember(null);report=null;extraData=null;weekReport=null;$('requestList').replaceChildren();$('calendarGrid').replaceChildren();$('requestForm').reset();$('requestDate').value=day();
+$('logout').onclick=async()=>{if(working||requestBusy)return;const old=session;remember(null);report=null;extraData=null;$('requestList').replaceChildren();$('requestForm').reset();$('requestDate').value=day();
 $('downloadMonth').onclick=()=>{if(!session||!report)return;const uid=session.user?.id;const records=report.entries.filter(e=>e.user_id===uid);const quote=v=>'"'+String(v).replace(/"/g,'""')+'"';const csv=[['Entrada','Saída','Horas no mês'],...records.map(e=>[fmt(e.entered_at),e.exited_at?fmt(e.exited_at):'Em aberto',duration(Number(e.seconds))])].map(r=>r.map(quote).join(';')).join('\r\n');const url=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='sharks-meu-ponto-'+day().slice(0,7)+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};closeCamera();++version;render();message('');if(old?.access_token)try{await fetch(URL_BASE+'/auth/v1/logout?scope=local',{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+old.access_token}})}catch{}};
-const shift=(d,n)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
-const weekStart=d=>shift(d,-((new Date(d+'T12:00:00Z').getUTCDay()+6)%7));
 const node=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;return el};
 function renderExtras(){
  if(!session)return;
- const uid=session.user?.id,d=day(),goal=extraData?.goals?.find(g=>g.user_id===uid),entries=(report?.entries||[]).filter(e=>e.user_id===uid),weekly=(weekReport?.entries||[]).filter(e=>e.user_id===uid).reduce((n,e)=>n+Number(e.seconds),0);
- $('weekGoal').textContent=goal?(duration(weekly)+' de '+goal.hours+'h nesta semana'):'Meta semanal ainda não configurada.';
- $('goalProgress').style.width=goal?.hours?Math.min(100,weekly/(Number(goal.hours)*3600)*100)+'%':'0%';
+ const uid=session.user?.id,entries=(report?.entries||[]).filter(e=>e.user_id===uid);
  const open=entries.find(e=>!e.exited_at);$('forgotWarning').textContent=open&&Date.parse(report.now)-Date.parse(open.entered_at)>8*3600000?'Existe uma entrada aberta há mais de 8 horas. Confira se esqueceu de registrar a saída.':'';
- const grid=$('calendarGrid');grid.replaceChildren();const first=d.slice(0,7)+'-01',n=new Date(Date.UTC(Number(d.slice(0,4)),Number(d.slice(5,7)),0)).getUTCDate(),offset=(new Date(first+'T12:00:00Z').getUTCDay()+6)%7;$('calendarMonth').textContent=new Date(first+'T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric'});
- for(const w of ['S','T','Q','Q','S','S','D'])grid.append(node('small',w));for(let i=0;i<offset;i++)grid.append(node('span',''));
- for(let i=1;i<=n;i++){const date=first.slice(0,8)+String(i).padStart(2,'0'),lo=Date.parse(date+'T00:00:00-03:00'),hi=lo+86400000;const marked=entries.some(e=>Date.parse(e.entered_at)<hi&&Date.parse(e.exited_at||report.now)>lo);const cell=node('span',String(i));if(marked)cell.className='marked';if(date===d)cell.classList.add('today');grid.append(cell)}
  const sel=$('requestRecord'),old=sel.value;sel.replaceChildren(new Option('Ponto esquecido / novo registro',''));for(const e of entries)sel.add(new Option(fmt(e.entered_at)+' → '+(e.exited_at?fmt(e.exited_at):'Em aberto'),e.id));sel.value=old;
  const list=$('requestList');list.replaceChildren();const mine=(extraData?.requests||[]).filter(r=>r.user_id===uid&&r.kind!=='exclusao');if(!mine.length)list.append(node('p','Nenhuma solicitação.'));for(const r of mine){const row=document.createElement('div');row.className='requestRow';row.append(node('strong',(r.kind==='ausencia'?'Ausência':'Correção')+' · '+r.request_date+' · '+r.status),node('p',r.reason));if(r.review_note)row.append(node('small','Decisão: '+r.review_note));list.append(row)}
 }
-async function loadExtras(id=version){if(!session)return;try{const d=day(),[x,w]=await Promise.all([rpc('sharks_point_requests_read',{}),rpc('sharks_punch_report',{p_start:weekStart(d),p_end:d})]);if(id!==version||!session)return;extraData=x;weekReport=w;renderExtras()}catch(e){if(id===version)$('requestMessage').textContent=e.message}}
+async function loadExtras(id=version){if(!session)return;try{const x=await rpc('sharks_point_requests_read',{});if(id!==version||!session)return;extraData=x;renderExtras()}catch(e){if(id===version)$('requestMessage').textContent=e.message}}
 $('requestDate').value=day();
 $('requestKind').onchange=()=>{const correction=$('requestKind').value==='correcao';$('correctionFields').hidden=!correction;$('requestEntry').required=correction};
 $('requestForm').onsubmit=async ev=>{ev.preventDefault();if(requestBusy||!session)return;requestBusy=true;$('requestSend').disabled=true;$('logout').disabled=true;$('requestMessage').textContent='Enviando…';try{const kind=$('requestKind').value;await rpc('sharks_point_request',{p_kind:kind,p_date:$('requestDate').value,p_reason:$('requestReason').value,p_id:kind==='correcao'?$('requestRecord').value||null:null,p_entry:kind==='correcao'?$('requestEntry').value:null,p_exit:kind==='correcao'?$('requestExit').value||null:null});$('requestReason').value='';$('requestMessage').textContent='Solicitação enviada para análise.';await loadExtras()}catch(e){$('requestMessage').textContent=e.message}finally{requestBusy=false;$('requestSend').disabled=false;$('logout').disabled=working}};
