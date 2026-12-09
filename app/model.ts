@@ -283,6 +283,9 @@ export function linkError(items: Item[]): string | undefined {
   }
 
   for (const i of items) {
+    if (i.section === 'Competição' && i.matchKind === 'Torneio' && i.until && i.until < i.date) {
+      return 'A data de término do torneio não pode ser anterior ao início.';
+    }
     if (
       i.tournament &&
       lookup.get(i.tournament)?.matchKind !== 'Torneio'
