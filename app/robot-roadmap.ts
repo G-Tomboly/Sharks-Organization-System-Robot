@@ -51,3 +51,9 @@ export function phaseSummary(board:Board,id:RobotPhase){const p=ROBOT_PHASES.fin
 export function phaseError(plan:RobotPlan,id:RobotPhase,items:Item[]):string|undefined{const p=ROBOT_PHASES.find(x=>x.id===id)!;if(plan.start&&plan.end&&plan.start>plan.end)return 'O prazo não pode ser anterior ao início.';if(plan.owners.length>30||new Set(plan.owners).size!==plan.owners.length||plan.owners.some(id=>!items.some(i=>i.section==='Pessoas'&&i.id===id)))return 'Revise os responsáveis da fase.';if(plan.status==='Aprovado'&&(p.checks.some((_,i)=>!plan.checks.includes(i))||!plan.criteria.trim()||!plan.decisions.trim()))return 'Para aprovar a fase, complete o checklist e registre os critérios e a decisão.';if(plan.budget&&(!/^\d{1,9}(\.\d{1,2})?$/.test(plan.budget)))return 'Informe um orçamento válido em reais.';if(plan.cad){try{const url=new URL(plan.cad);if(!['http:','https:'].includes(url.protocol)||url.username||url.password)throw Error()}catch{return 'Informe um link CAD HTTP ou HTTPS válido.'}}}
 export const phaseName=(id:RobotPhase|'')=>ROBOT_PHASES.find(p=>p.id===id)?.name||'Sem fase';
 export function samePlan(a:RobotPlan|null,b:RobotPlan|null){if(!a||!b)return a===b;return JSON.stringify(Object.keys(a).sort().map(k=>[k,a[k as keyof RobotPlan]]))===JSON.stringify(Object.keys(b).sort().map(k=>[k,b[k as keyof RobotPlan]]))}
+
+export const robotPlanKeys=Object.keys(blankRobotPlan()) as (keyof RobotPlan)[];
+export function applyPlanChanges(base:RobotPlan|null,local:RobotPlan,remote:RobotPlan):RobotPlan{
+ const previous=base||blankRobotPlan();const updates=Object.fromEntries(robotPlanKeys.filter(k=>JSON.stringify(previous[k])!==JSON.stringify(local[k])).map(k=>[k,local[k]]));
+ return {...remote,...updates};
+}
