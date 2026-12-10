@@ -119,7 +119,7 @@ export default function Assistant({
                 if (
                   e.target.checked &&
                   !confirm(
-                    'Suas mensagens e respostas recentes da IA serão enviadas ao Gemini pela Vercel. O painel, arquivos e dados de outros integrantes não são enviados automaticamente. Não inclua informações pessoais ou confidenciais. Ativar?',
+                    'Suas mensagens e respostas recentes da IA serão enviadas ao provedor Gemini. No plano gratuito, o Google pode usar esse conteúdo para melhorar seus produtos. O painel, arquivos e dados de outros integrantes não são enviados automaticamente. Não inclua informações pessoais ou confidenciais. Ativar?',
                   )
                 )
                   return;

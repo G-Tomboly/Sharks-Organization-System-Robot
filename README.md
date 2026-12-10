@@ -99,3 +99,14 @@ O armazenamento continua em JSON único, com o limite existente de 1000 registro
 # Sharks-Organization-System-SOS-
 # Sharks-Organization-System-SOS-
 # Sharks-Organization-System-
+
+
+## Assistente Gemini (SOS RobotTeam)
+
+O chat tem um modo local e um modo de IA com Gemini 3.1 Flash-Lite. A rota de servidor `/api/assistant/` valida o acesso do integrante no Supabase e limita a 20 pedidos/dia por pessoa e 100 por equipe. Não transmite o painel automaticamente; comandos de consulta são processados no navegador e alterações exigem confirmação. O histórico externo se limita às últimas seis mensagens da conversa com IA.
+
+1. Crie uma chave no [Google AI Studio](https://aistudio.google.com/apikey), em um projeto elegível ao plano gratuito (não é necessário ativar cobrança para projetos elegíveis).
+2. No projeto RobotTeam da Vercel, Settings → Environment Variables, adicione `GEMINI_API_KEY` como segredo de Production. **Nunca use `NEXT_PUBLIC_` nem envie a chave ao GitHub.**
+3. Faça Redeploy do último deployment. Abra o Assistente SOS e ative o modo IA após ler o aviso de privacidade.
+
+Alternativa: se o AI Gateway da Vercel estiver habilitado e o responsável aceitar as condições de cobrança/créditos, configure `SOS_ENABLE_AI_GATEWAY=true` em Production para usar OIDC, ou um `AI_GATEWAY_API_KEY` de servidor. A chave direta do Gemini tem prioridade. O Gateway não é ativado automaticamente. A API gratuita do Google pode usar os prompts para melhoria de produtos; não envie informações pessoais/confidenciais. A API pode impor cotas menores ou exigir verificação de conta. Erros do provedor não causam reenvio pago automático.

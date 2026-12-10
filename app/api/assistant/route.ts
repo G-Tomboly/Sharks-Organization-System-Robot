@@ -8,13 +8,15 @@ export async function POST(req:NextRequest){
  const auth=req.headers.get('authorization');
  if(!auth||!/^Bearer [A-Za-z0-9._-]+$/.test(auth)||auth.length>10000)return reply({error:'Entre no SOS novamente.'},401);
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
- const gateway=process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN;
- if(!url||!key||!gateway)return reply({error:'IA não configurada no servidor. Use o modo local.'},503);
+ const directKey=process.env.GEMINI_API_KEY;
+ const gateway=process.env.AI_GATEWAY_API_KEY||(process.env.SOS_ENABLE_AI_GATEWAY==='true'?process.env.VERCEL_OIDC_TOKEN:undefined);
+ if(!url||!key)return reply({error:'Servidor não configurado.'},503);
  try{
   const headers={Authorization:auth,apikey:key,'Content-Type':'application/json'};
   const access=await fetch(url.replace(/\/$/,'')+'/rest/v1/rpc/sharks_access',{method:'POST',headers,body:'{}',cache:'no-store',signal:AbortSignal.timeout(5000)});
   if(!access.ok)return reply({error:'Acesso não autorizado.'},401);
   const role=await access.json();if(!role.signed_in||!role.can_edit)return reply({error:'Acesso restrito aos integrantes.'},403);
+  if(!directKey&&!gateway)return reply({error:'Gemini ainda não ativado. O administrador precisa configurar GEMINI_API_KEY na Vercel.'},503);
   const raw=await req.text();if(raw.length>12000)return reply({error:'Mensagem muito longa.'},413);
   let body;try{body=JSON.parse(raw)}catch{return reply({error:'Pedido inválido.'},400)}
   if(!body||typeof body.message!=='string'||!body.message.trim()||body.message.length>1000)return reply({error:'Mensagem inválida.'},400);
@@ -23,9 +25,21 @@ export async function POST(req:NextRequest){
   if(!quota.ok)return reply({error:'Não foi possível verificar o limite de uso.'},503);
   const limit=await quota.json();if(!limit.allowed)return reply({error:'Limite diário de IA atingido. Use o assistente local.'},429);
   const date=new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).format(new Date());
-  const r=await fetch('https://ai-gateway.vercel.sh/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+gateway,'Content-Type':'application/json'},body:JSON.stringify({model,messages:[{role:'system',content:instructions+' Hoje: '+date},...history,{role:'user',content:body.message}],max_tokens:900,temperature:0.2,response_format:{type:'json_schema',json_schema:{name:'sos_reply',strict:true,schema:{type:'object',properties:{kind:{type:'string',enum:['reply','command']},text:{type:'string'},command:{type:'string'}},required:['kind','text','command'],additionalProperties:false}}}}),signal:AbortSignal.timeout(18000)});
-  if(!r.ok)return reply({error:r.status===429||r.status===402?'Créditos ou limite do provedor indisponíveis. Use o modo local.':'Gemini indisponível no momento. Use o modo local.'},502);
-  const data=await r.json();const value=JSON.parse(data.choices?.[0]?.message?.content||'{}');
+  const schema={type:'object',properties:{kind:{type:'string',enum:['reply','command']},text:{type:'string'},command:{type:'string'}},required:['kind','text','command'],additionalProperties:false};
+  const messages=[...history,{role:'user',content:body.message}];
+  const system= instructions+' Hoje: '+date;
+  let r:Response;
+  if(directKey){
+   // Use the server-only key; never send the user's Supabase token to Google.
+   const contents=messages.map((m:{role:string;content:string})=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+   r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent',{method:'POST',headers:{'x-goog-api-key':directKey,'Content-Type':'application/json'},body:JSON.stringify({systemInstruction:{parts:[{text:system}]},contents,generationConfig:{maxOutputTokens:900,temperature:0.2,responseMimeType:'application/json',responseJsonSchema:schema}}),signal:AbortSignal.timeout(18000)});
+  }else{
+   r=await fetch('https://ai-gateway.vercel.sh/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+gateway,'Content-Type':'application/json'},body:JSON.stringify({model,messages:[{role:'system',content:system},...messages],max_tokens:900,temperature:0.2,response_format:{type:'json_schema',json_schema:{name:'sos_reply',strict:true,schema}}}),signal:AbortSignal.timeout(18000)});
+  }
+  if(!r.ok)return reply({error:r.status===429||r.status===402?'Limite ou créditos do Gemini indisponíveis. Use o modo local.':r.status===401||r.status===403?'Acesso ao Gemini não autorizado. O administrador precisa verificar a chave, a conta e as permissões do provedor.':'Gemini indisponível no momento. Use o modo local.'},502);
+  const data=await r.json();
+  const content=directKey?data.candidates?.[0]?.content?.parts?.filter((p:{thought?:boolean})=>!p.thought).map((p:{text?:string})=>p.text||'').join(''):data.choices?.[0]?.message?.content;
+  const value=JSON.parse(content||'{}');
   if(value.kind==='reply'&&typeof value.text==='string'&&value.text.trim()&&value.text.length<=6000)return reply({kind:'reply',text:value.text,model,remaining:limit.remaining});
   if(value.kind==='command'&&typeof value.command==='string'&&value.command.trim()&&value.command.length<=2000&&!/[\r\n]/.test(value.command))return reply({kind:'command',command:value.command,model,remaining:limit.remaining});
   return reply({error:'Resposta inválida do modelo. Tente reformular.'},502);
