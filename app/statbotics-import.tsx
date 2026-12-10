@@ -1,7 +1,7 @@
 'use client';
 import {useState,useRef,useEffect} from 'react';
 import {rpc,errorMessage} from './supabase';
-import {importProfile,type ImportedTeam} from './statbotics-import-model';
+import {importProfile,queryStatbotics,type ImportedTeam} from './statbotics-import-model';
 import type {ScoutProfile} from './match-predictor';
 type Event={key:string;name:string;country:string;state:string};
 type Scope={season:number;event:string};
@@ -14,8 +14,7 @@ export function StatboticsImport({scope,profiles,disabled,onBusy,onImported}:{sc
   if(lock.current||disabled)return;if(kind==='teams'&&!event&&!team.trim()){M('Informe o número FRC ou escolha um torneio.');return}
   lock.current=true;W(true);onBusy(true);M('');
   if(kind==='teams'){R([]);C([])}
-  try{const params=new URLSearchParams({kind,year:String(scope.season)});if(kind==='teams'){if(event)params.set('event',event);if(team.trim())params.set('team',team.trim())}
-   const res=await fetch('/api/scouting/statbotics?'+params.toString(),{signal:AbortSignal.timeout(20000)}),body=await res.json();if(!res.ok)throw Error(body.error||'Consulta indisponível.');
+  try{const body=await queryStatbotics(kind,scope.season,event,team.trim());
    if(!alive.current)return;
    if(kind==='events'){EV(body.events||[]);M(body.events?.length?body.events.length+' eventos encontrados.':'Nenhum evento disponível para esta temporada.')}
    else {const found:ImportedTeam[]=body.teams||[];R(found);C(found.filter(p=>p.available&&!existing.has(p.team)).map(p=>p.team));M(found.length?found.length+' equipes encontradas. Revise a prévia antes de importar.':'Nenhuma equipe disponível nesta consulta.')}
