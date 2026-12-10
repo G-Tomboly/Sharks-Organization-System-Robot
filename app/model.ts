@@ -1,3 +1,4 @@
+import type {RobotPhase,RobotPlan} from './robot-roadmap';
 
 export const sections = [
   'Tarefas',
@@ -58,6 +59,7 @@ export type Item = {
   ownerId?: string;
   ownerIds?: string;
   parentTaskId?: string;
+  robotPhase?: RobotPhase|'';
   cadUrl?: string;
   status: string;
   date: string;
@@ -116,6 +118,7 @@ export type Board = {
   goal: string;
   week: string;
   items: Item[];
+  robotRoadmap?: Partial<Record<RobotPhase,RobotPlan>>;
 };
 
 export function monday(day: string) {
