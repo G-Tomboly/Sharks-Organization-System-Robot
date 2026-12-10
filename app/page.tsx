@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useRef, type FormEvent } from 'react';
 import Office from './office';
+import {WorkspaceScope,clearWorkspace} from './workspace-state';
 import { access, getClient, rpc, errorMessage, type Access, type Member } from './supabase';
 import './access.css';
 import './professional.css';
@@ -15,6 +16,7 @@ export default function Page() {
     [login, setLogin] = useState(false),
     [admin, setAdmin] = useState(false);
   const sequence = useRef(0);
+  const authIdentity=useRef<string|null>(null);
   async function refresh() {
     const id = ++sequence.current;
     try {
@@ -40,16 +42,20 @@ export default function Page() {
       const client = getClient();
       const {
         data: { subscription },
-      } = client.auth.onAuthStateChange((event) => {
+      } = client.auth.onAuthStateChange((event, session) => {
         if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
+        const next=session?.user.id||null;
+        const changed=authIdentity.current!==next;
+        if(changed||event==='SIGNED_OUT'){
+          ++sequence.current;
+          if(authIdentity.current||event==='SIGNED_OUT')clearWorkspace();
+          authIdentity.current=next;
+          setState(null);
+          setLoading(true);
+          setAdmin(false);
+        }
         if (timer) clearTimeout(timer);
-        timer = setTimeout(() => {
-          if (alive) {
-            setState(null);
-            setLoading(true);
-            void refresh();
-          }
-        }, 0);
+        timer = setTimeout(() => {if(alive)void refresh()},0);
       });
       return () => {
         alive = false;
@@ -84,6 +90,7 @@ export default function Page() {
     try {
       const { error } = await getClient().auth.signOut({ scope: 'local' });
       if (error) throw error;
+      clearWorkspace();
       setAdmin(false);
       setLogin(false);
       setState(null);
@@ -187,7 +194,7 @@ export default function Page() {
           onChange={() => void refresh()}
         />
       ) : (
-        <Office key={state.email || 'visitor'} canEdit={state.can_edit} isAdmin={state.role === 'admin'} />
+        <WorkspaceScope key={(state.email||'visitor')+':'+state.role} account={(state.email||'visitor')+':'+state.role}><Office canEdit={state.can_edit} isAdmin={state.role === 'admin'} /></WorkspaceScope>
       )}
     </>
   );

@@ -1,4 +1,5 @@
 'use client';
+import {useWorkspaceState} from './workspace-state';
 import {useEffect,useState,useRef} from 'react';
 import {Clock3,Download,RefreshCw,ExternalLink} from 'lucide-react';
 import {rpc,errorMessage} from './supabase';
@@ -19,13 +20,13 @@ const actionLabel=(a?:string)=>({create:'Cadastro manual',delete:'Exclusão',res
 const timeRange=(en:string|null,ex:string|null)=>en?format(en)+' → '+(ex?format(ex):'Em aberto'):'Sem registro';
 const evidence=(e:Entry)=>e.entry_method==='ajuste_admin'||e.exit_method==='ajuste_admin'?'Ajuste administrativo':e.entry_method==='foto'||e.exit_method==='foto'?'Foto para conferência':e.entry_verified&&(!e.exited_at||e.exit_verified)?(e.entry_method==='foto_gps'?'Foto + GPS':'Confirmação administrativa'):'Sem confirmação completa';
 export function Attendance(){
- const [start,S]=useState(()=>localDay().slice(0,7)+'-01'),[end,E]=useState(localDay),[report,R]=useState<Report|null>(null),[person,P]=useState(''),[error,Err]=useState(''),[busy,B]=useState(false);
+ const [start,S]=useWorkspaceState('point.start',()=>localDay().slice(0,7)+'-01',true),[end,E]=useWorkspaceState('point.end',localDay,true),[report,R]=useState<Report|null>(null),[person,P]=useWorkspaceState('point.person',''),[error,Err]=useState(''),[busy,B]=useState(false);
  const seq=useRef(0);
  const [audit,AuditData]=useState<Audit|null>(null),[auditError,AuditError]=useState(''),[adminNotice,AdminNotice]=useState('');
- const [manual,Manual]=useState(false),[manualPerson,ManualPerson]=useState(''),[manualEntry,ManualEntry]=useState(''),[manualExit,ManualExit]=useState(''),[manualReason,ManualReason]=useState('');
- const [archive,Archive]=useState<{record:Entry|Archived;restore:boolean}|null>(null),[archiveReason,ArchiveReason]=useState(''),[mutationBusy,MutationBusy]=useState(false),[mutationError,MutationError]=useState('');
+ const [manual,Manual]=useWorkspaceState('point.manual',false),[manualPerson,ManualPerson]=useWorkspaceState('point.manualPerson',''),[manualEntry,ManualEntry]=useWorkspaceState('point.manualEntry',''),[manualExit,ManualExit]=useWorkspaceState('point.manualExit',''),[manualReason,ManualReason]=useWorkspaceState('point.manualReason','');
+ const [archive,Archive]=useWorkspaceState<{record:Entry|Archived;restore:boolean}|null>('point.archive',null),[archiveReason,ArchiveReason]=useWorkspaceState('point.archiveReason',''),[mutationBusy,MutationBusy]=useState(false),[mutationError,MutationError]=useState('');
  const mutationLock=useRef(false);
- const [trashOpen,TrashOpen]=useState(false),[trash,TrashData]=useState<Trash|null>(null),[trashOffset,TrashOffset]=useState(0),[trashError,TrashError]=useState(''),[trashBusy,TrashBusy]=useState(false);
+ const [trashOpen,TrashOpen]=useWorkspaceState('point.trash',false),[trash,TrashData]=useState<Trash|null>(null),[trashOffset,TrashOffset]=useWorkspaceState('point.trashOffset',0),[trashError,TrashError]=useState(''),[trashBusy,TrashBusy]=useState(false);
  const trashSeq=useRef(0),archivePanel=useRef<HTMLElement>(null);
  async function loadTrash(offset:number){const n=++trashSeq.current;TrashBusy(true);TrashError('');try{const d=await rpc<Trash>('sharks_punch_trash',{p_offset:offset});if(n!==trashSeq.current)return;if(offset>0&&offset>=d.total){TrashOffset(Math.max(0,Math.floor((d.total-1)/50)*50));return}TrashData(d)}catch(e){if(n===trashSeq.current){TrashData(null);TrashError(errorMessage(e))}}finally{if(n===trashSeq.current)TrashBusy(false)}}
  useEffect(()=>{if(trashOpen&&report?.role==='admin')void loadTrash(trashOffset);return()=>{++trashSeq.current}},[trashOpen,trashOffset,report?.role]);
@@ -34,8 +35,9 @@ export function Attendance(){
  function openArchive(record:Entry|Archived,restore:boolean){Archive({record,restore});Manual(false);MutationError('');ArchiveReason('');AdminNotice('')}
  async function saveManual(){if(report?.role!=='admin'||mutationLock.current)return;mutationLock.current=true;MutationBusy(true);MutationError('');try{await rpc('sharks_punch_create',{p_user_id:manualPerson,p_entered:manualEntry,p_exited:manualExit||null,p_reason:manualReason});Manual(false);AdminNotice('Ponto cadastrado. A ação foi registrada na auditoria.');await load()}catch(e){MutationError(errorMessage(e))}finally{mutationLock.current=false;MutationBusy(false)}}
  async function saveArchive(){if(!archive||report?.role!=='admin'||mutationLock.current)return;mutationLock.current=true;MutationBusy(true);MutationError('');try{const r=archive.record;await rpc('sharks_punch_archive',{p_id:r.id,p_restore:archive.restore,p_expected_entry:r.entered_at,p_expected_exit:r.exited_at,p_expected_deleted_at:'deleted_at' in r?r.deleted_at:null,p_reason:archiveReason});Archive(null);AdminNotice(archive.restore?'Registro restaurado. A ação foi auditada.':'Registro excluído do histórico e dos totais. Disponível na lixeira.');await load();if(trashOpen)await loadTrash(trashOffset)}catch(e){MutationError(errorMessage(e))}finally{mutationLock.current=false;MutationBusy(false)}}
- const [edit,Edit]=useState<Entry|null>(null),[entryTime,EntryTime]=useState(''),[exitTime,ExitTime]=useState(''),[reason,Reason]=useState(''),[editBusy,EditBusy]=useState(false),[editError,EditError]=useState(''),[history,History]=useState<EditLog[]>([]),[historyError,HistoryError]=useState('');
+ const [edit,Edit]=useWorkspaceState<Entry|null>('point.edit',null),[entryTime,EntryTime]=useWorkspaceState('point.entryTime',''),[exitTime,ExitTime]=useWorkspaceState('point.exitTime',''),[reason,Reason]=useWorkspaceState('point.reason',''),[editBusy,EditBusy]=useState(false),[editError,EditError]=useState(''),[history,History]=useState<EditLog[]>([]),[historyError,HistoryError]=useState('');
  const editSeq=useRef(0);
+ useEffect(()=>{if(!edit)return;const id=++editSeq.current;rpc<EditLog[]>('sharks_punch_edit_history',{p_id:edit.id}).then(logs=>{if(id===editSeq.current)History(logs)}).catch(e=>{if(id===editSeq.current)HistoryError(errorMessage(e))});return()=>{++editSeq.current}},[edit?.id]);
  async function openEdit(e:Entry){const id=++editSeq.current;Edit(e);EntryTime(localTime(e.entered_at));ExitTime(e.exited_at?localTime(e.exited_at):'');Reason('');EditError('');History([]);HistoryError('');try{const logs=await rpc<EditLog[]>('sharks_punch_edit_history',{p_id:e.id});if(id===editSeq.current)History(logs)}catch(e){if(id===editSeq.current)HistoryError(errorMessage(e))}}
  async function saveEdit(){if(!edit||editBusy||report?.role!=='admin')return;EditBusy(true);EditError('');try{await rpc('sharks_punch_edit',{p_id:edit.id,p_entered:entryTime,p_exited:exitTime||null,p_expected_entry:edit.entered_at,p_expected_exit:edit.exited_at,p_reason:reason});Edit(null);++editSeq.current;await load()}catch(e){EditError(errorMessage(e))}finally{EditBusy(false)}}
  type PhotoView={label:string;src?:string;error?:string};

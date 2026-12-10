@@ -1,11 +1,12 @@
 'use client';
+import {useWorkspaceState} from './workspace-state';
 import {useState,useRef} from 'react';
 import {readSpreadsheet} from './spreadsheet-reader';
 import {convertRows,findHeader,guessColumns,fieldChoices,fieldLabels,identity,type Sheet,type ImportSection,type ImportRow} from './spreadsheet-data';
 import type {Board,Item} from './model';
 export {isImportSection} from './spreadsheet-data';
 export function SpreadsheetImport({section,board,revision,busy,save}:{section:ImportSection;board:Board;revision:number;busy:boolean;save:(b:Board)=>Promise<boolean>}){
- const fileRef=useRef<HTMLInputElement>(null);const [sheets,SS]=useState<Sheet[]>([]),[index,SI]=useState(0),[header,SH]=useState(0),[mapping,SM]=useState<ReturnType<typeof guessColumns>>([]),[rows,SR]=useState<ImportRow[]>([]),[error,SE]=useState(''),[message,ST]=useState(''),[loading,SL]=useState(false),[update,SU]=useState(false),[previewRevision,SPR]=useState(-1),[excluded,SX]=useState<string[]>([]);
+ const fileRef=useRef<HTMLInputElement>(null);const [sheets,SS]=useWorkspaceState<Sheet[]>('import.'+section+'.sheets',[]),[index,SI]=useWorkspaceState('import.'+section+'.index',0),[header,SH]=useWorkspaceState('import.'+section+'.header',0),[mapping,SM]=useWorkspaceState<ReturnType<typeof guessColumns>>('import.'+section+'.mapping',[]),[rows,SR]=useWorkspaceState<ImportRow[]>('import.'+section+'.rows',[]),[error,SE]=useState(''),[message,ST]=useState(''),[loading,SL]=useState(false),[update,SU]=useWorkspaceState('import.'+section+'.update',false),[previewRevision,SPR]=useWorkspaceState('import.'+section+'.revision',-1),[excluded,SX]=useWorkspaceState<string[]>('import.'+section+'.excluded',[]);
  function setup(sheet:Sheet,i:number){const detected=findHeader(section,sheet.rows);const h=Math.max(0,detected);SI(i);SH(h);SM(guessColumns(section,sheet.rows[h]||[]));SR([]);SX([]);if(detected<0)SE('Cabeçalho não identificado. Escolha a linha e associe as colunas manualmente.');else SE('')}
  async function load(file:File){SL(true);SE('');ST('');SR([]);SS([]);try{const data=await readSpreadsheet(file);SS(data);setup(data[0],0)}catch(e){SE(e instanceof Error?e.message:'Não foi possível ler o arquivo.')}finally{SL(false)}}
  const sheet=sheets[index];

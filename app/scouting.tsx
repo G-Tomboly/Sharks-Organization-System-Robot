@@ -1,10 +1,11 @@
 'use client';
+import {useWorkspaceState} from './workspace-state';
 import {useEffect,useState} from 'react';
 import seasons from './seasons.json';
 import {CURRENT_SEASON} from './current-season';
 const history:Record<string,{record:(number|null)[];events:(string|number)[][];awards:string[][];epa:number|null}>={...seasons,[String(CURRENT_SEASON)]:{record:[null,null,null],events:[],awards:[],epa:null}};
 export function Scouting(){
- const [year,Y]=useState<string>(String(CURRENT_SEASON)),[remote,R]=useState<{year:string,epa:number,live:boolean}|null>(null);
+ const [year,Y]=useWorkspaceState<string>('scouting.year',String(CURRENT_SEASON),true),[remote,R]=useState<{year:string,epa:number,live:boolean}|null>(null);
  useEffect(()=>{let active=true;(async()=>{try{const r=await fetch('https://api.statbotics.io/v3/team_year/9199/'+year,{signal:AbortSignal.timeout(4000)});if(r.ok){const b=await r.json();if(b.team===9199&&String(b.year)===year&&typeof b.epa?.total_points==='number'){if(active)R({year,epa:b.epa.total_points,live:true});return}}}catch{}try{const r=await fetch('/api/temporada.php?ano='+year,{signal:AbortSignal.timeout(4000)});if(r.ok){const v=await r.json();if(active&&typeof v.epa==='number'&&v.live===true)R({year,epa:v.epa,live:true})}}catch{}})();return ()=>{active=false}},[year]);
  const season=history[year],stats=remote?.year===year?remote:null,number=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:2});
  return <div className="scout"><div className="panelHead"><h3>Sharks #9199 · Taubaté</h3><label>Temporada <select value={year} onChange={e=>Y(e.target.value)}>{Object.keys(history).sort((a,b)=>Number(b)-Number(a)).map(y=><option key={y}>{y}</option>)}</select></label></div>

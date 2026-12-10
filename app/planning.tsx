@@ -1,4 +1,5 @@
 'use client';
+import {useWorkspaceState} from './workspace-state';
 import {useState} from 'react';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
 import {taskLinks,monday,taskOwnerNames,taskProgress,subtasks,type Item} from './model';
@@ -12,7 +13,7 @@ function offset(date:string,days:number){
 }
 type Props={items:Item[],onEdit:(i:Item)=>void};
 export function Gantt({items,all,onEdit,week,onAdd,canEdit}:{week:string,all:Item[],onAdd:(i:Item)=>void,canEdit:boolean}&Props){
- const [first,setFirst]=useState(week),[collapsed,C]=useState<string[]>([]);
+ const [first,setFirst]=useWorkspaceState('gantt.week',week,true),[collapsed,C]=useWorkspaceState<string[]>('gantt.collapsed',[],true);
  const dates=Array.from({length:7},(_,day)=>offset(first,day)),byId=new Map(all.map(i=>[i.id,i]));
  const overlaps=(i:Item)=>(i.begin||i.date)<=dates[6]&&i.date>=first;
  const matches=items.filter(overlaps),matchIds=new Set(matches.map(i=>i.id)),parents=new Set(matches.map(i=>i.parentTaskId||i.id));

@@ -1,4 +1,5 @@
 'use client';
+import {useWorkspaceState} from './workspace-state';
 import {useEffect,useState} from 'react';
 import {rpc,errorMessage} from './supabase';
 type Person={id:string;email:string;open:boolean};
@@ -9,7 +10,7 @@ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'America/Sao_Paulo'}).
 const label=(s:string)=>({ausencia:'Ausência',correcao:'Correção de ponto',exclusao:'Exclusão de ponto'} as Record<string,string>)[s]||s;
 const fmt=(s?:string|null)=>s?new Date(s).toLocaleString('pt-BR',{timeZone:'America/Sao_Paulo'}):'Em aberto';
 export function PointRequests({people,entries,onChanged}:{people:Person[];entries:Entry[];onChanged:()=>Promise<void>}){
- const [data,D]=useState<Data|null>(null),[err,E]=useState(''),[busy,B]=useState(false),[kind,K]=useState('ausencia'),[date,DateValue]=useState(today),[reason,R]=useState(''),[entryId,Id]=useState(''),[entry,En]=useState(''),[exit,Ex]=useState(''),[goalPerson,GP]=useState(''),[hours,H]=useState(''),[review,Review]=useState<Req|null>(null),[note,N]=useState('');
+ const [data,D]=useState<Data|null>(null),[err,E]=useState(''),[busy,B]=useState(false),[kind,K]=useWorkspaceState('request.kind','ausencia'),[date,DateValue]=useWorkspaceState('request.date',today),[reason,R]=useWorkspaceState('request.reason',''),[entryId,Id]=useWorkspaceState('request.entryId',''),[entry,En]=useWorkspaceState('request.entry',''),[exit,Ex]=useWorkspaceState('request.exit',''),[goalPerson,GP]=useWorkspaceState('request.goalPerson',''),[hours,H]=useWorkspaceState('request.hours',''),[review,Review]=useWorkspaceState<Req|null>('request.review',null),[note,N]=useWorkspaceState('request.note','');
  async function load(){try{D(await rpc<Data>('sharks_point_requests_read'))}catch(e){E(errorMessage(e))}}
  useEffect(()=>{void load();const t=setInterval(load,15000);return()=>clearInterval(t)},[]);
  async function act(fn:()=>Promise<unknown>){if(busy)return;B(true);E('');try{await fn();await load();await onChanged()}catch(e){E(errorMessage(e))}finally{B(false)}}

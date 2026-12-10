@@ -1,4 +1,5 @@
 'use client';
+import {useWorkspaceState} from './workspace-state';
 import { useState, useRef } from 'react';
 import { Bot, X, Send } from 'lucide-react';
 import { examples, interpret, type Reply } from './assistant-model';
@@ -17,15 +18,15 @@ export default function Assistant({
   disabled: boolean;
   save: (b: Board) => Promise<boolean>;
 }) {
-  const [open, O] = useState(false),
-    [input, I] = useState(''),
-    [messages, M] = useState<Message[]>([
+  const [open, O] = useWorkspaceState('assistant.open',false),
+    [input, I] = useWorkspaceState('assistant.input',''),
+    [messages, M] = useWorkspaceState<Message[]>('assistant.messages',[
       {
         who: 'SOS',
         text: 'Sou o assistente do SOS. Posso consultar o painel e preparar alterações. Nenhuma alteração é salva sem sua confirmação.',
       },
     ]),
-    [pending, P] = useState<{ reply: Reply; revision: number } | null>(null),
+    [pending, P] = useWorkspaceState<{ reply: Reply; revision: number } | null>('assistant.pending',null),
     [busy, B] = useState(false),
     [ai, A] = useState(false);
   const lock = useRef(false);

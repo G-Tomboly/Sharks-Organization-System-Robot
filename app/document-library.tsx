@@ -1,4 +1,5 @@
 'use client';
+import {useWorkspaceState} from './workspace-state';
 import {useState,useEffect,useRef} from 'react';
 import {rpc,getClient,errorMessage} from './supabase';
 import type {Item} from './model';
@@ -11,7 +12,7 @@ const accept='.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.txt,.md,.png,.jpg,.jpe
 const bytes=(n:number)=>n>=1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.ceil(n/1024))+' KB';
 const fmt=(v:string)=>new Date(v).toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo'});
 export function DocumentLibrary({items,canEdit,isAdmin,onEdit,onNew}:{items:Item[];canEdit:boolean;isAdmin:boolean;onEdit:(i:Item)=>void;onNew:()=>void}){
- const [data,D]=useState<Data>({nodes:[],audit:[]}),[folder,F]=useState<string|null>(null),[query,Q]=useState(''),[loading,L]=useState(true),[busy,B]=useState(false),[message,M]=useState(''),[error,E]=useState(''),[view,V]=useState<'files'|'trash'|'audit'>('files'),[editor,ED]=useState<{type:'folder'|'move';entry?:Entry;name:string;parent:string|null}|null>(null);
+ const [data,D]=useState<Data>({nodes:[],audit:[]}),[folder,F]=useWorkspaceState<string|null>('docs.folder',null,true),[query,Q]=useWorkspaceState('docs.query',''),[loading,L]=useState(true),[busy,B]=useState(false),[message,M]=useState(''),[error,E]=useState(''),[view,V]=useWorkspaceState<'files'|'trash'|'audit'>('docs.view','files'),[editor,ED]=useWorkspaceState<{type:'folder'|'move';entry?:Entry;name:string;parent:string|null}|null>('docs.editor',null);
  const upload=useRef<HTMLInputElement>(null),lock=useRef(false),sequence=useRef(0);
  async function load(){const seq=++sequence.current;try{const d=await rpc<Data>('sharks_docs_list');if(seq!==sequence.current)return;D(d);F(old=>old&&d.nodes.some(n=>n.id===old&&n.kind==='folder'&&!n.archived_at)?old:null);E('')}catch(e){if(seq===sequence.current)E(errorMessage(e))}finally{if(seq===sequence.current)L(false)}}
  useEffect(()=>{void load();return()=>{++sequence.current}},[]);

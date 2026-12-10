@@ -1,4 +1,5 @@
 'use client';
+import {useWorkspaceState} from './workspace-state';
 import {CURRENT_SEASON} from './current-season';
 import {useState,useEffect,useRef} from 'react';
 import {CalendarDays,Flag,Target,ClipboardList,Lightbulb,Wrench,ShieldAlert,Download,Printer,Plus,Save,Trash2,ChevronRight} from 'lucide-react';
@@ -78,10 +79,10 @@ function exportPlan(plan:Plan,date:string|null,event:string,kind:'markdown'|'pri
  pop.document.open();pop.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+e(name)+'</title><style>@page{margin:16mm}body{font:14px Arial,sans-serif;color:#292126;max-width:850px;margin:32px auto;padding:0 16px}header{border-bottom:4px solid #ff731d;padding-bottom:16px}h1,h2{color:#590c1b}h2{margin-top:28px;border-bottom:1px solid #eadade;padding-bottom:6px}h3{font-size:14px;margin-bottom:6px}p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}section div{break-inside:avoid}button{padding:10px 16px;background:#590c1b;color:#fff;border:0;border-radius:6px}@media print{button{display:none}body{margin:0;padding:0}}</style></head><body><header><small>SHARKS ROBOTEAM · FRC #9199</small><h1>'+e(name)+'</h1><p>Temporada '+plan.season+' · '+e(plan.status)+'\nCampeonato: '+e(event)+' · '+(date?e(formatDate(date)):'A definir')+'</p></header><button onclick="window.print()">Imprimir / Salvar como PDF</button>'+groups.map(g=>'<section><h2>'+e(g.title)+'</h2>'+g.fields.map(([key,label])=>'<div><h3>'+e(label)+'</h3><p>'+e(plan.content[key]?.trim()||'Não definido')+'</p></div>').join('')+'</section>').join('')+'</body></html>');pop.document.close();pop.opener=null;
 }
 export function SeasonPlanning({items,canEdit,isAdmin}:{items:Item[];canEdit:boolean;isAdmin:boolean}){
- const [plans,setPlans]=useState<Plan[]>([]),[draft,D]=useState<Plan|null>(null),[dirty,Dirty]=useState(false),[tab,T]=useState(0),[loading,L]=useState(true),[busy,B]=useState(false),[message,M]=useState('');
+ const [plans,setPlans]=useState<Plan[]>([]),[draft,D]=useWorkspaceState<Plan|null>('season.draft',null),[dirty,Dirty]=useWorkspaceState('season.dirty',false),[tab,T]=useWorkspaceState('season.tab',0,true),[loading,L]=useState(true),[busy,B]=useState(false),[message,M]=useState('');
  const saving=useRef(false);
  async function load(){const {data,error}=await getClient().from('sharks_season_plans').select('*').order('season',{ascending:false}).order('updated_at',{ascending:false});if(error)throw new Error(error.message);const rows=(data||[]) as Plan[];setPlans(rows);return rows}
- useEffect(()=>{let alive=true;load().then(rows=>{if(alive&&rows.length)D(rows[0])}).catch(e=>{if(alive)M(errorMessage(e))}).finally(()=>{if(alive)L(false)});return()=>{alive=false}},[]);
+ useEffect(()=>{let alive=true;load().then(rows=>{if(alive&&!dirty)D(rows.find(r=>r.id===draft?.id)||rows[0]||null)}).catch(e=>{if(alive)M(errorMessage(e))}).finally(()=>{if(alive)L(false)});return()=>{alive=false}},[]);
  useEffect(()=>{if(!dirty)return;const warn=(e:BeforeUnloadEvent)=>{e.preventDefault();e.returnValue=''};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[dirty]);
  const events=tournaments(items);
  const chosen=events.find(i=>i.id===draft?.tournament_id);
