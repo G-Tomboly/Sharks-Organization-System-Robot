@@ -105,7 +105,7 @@ export default function Page() {
   if (loading)
     return (
       <div className="accessScreen">
-        <p>Carregando acesso ao SOS…</p>
+        <p className="accessLoading" role="status">Carregando acesso ao SOS…</p>
       </div>
     );
   if (!state?.can_read || !state?.signed_in || !state.role || login)
