@@ -61,6 +61,8 @@ export type Item = {
   parentTaskId?: string;
   robotPhase?: RobotPhase|'';
   cadUrl?: string;
+  subsystemStart?: string;
+  subsystemDue?: string;
   status: string;
   date: string;
   start: string;
