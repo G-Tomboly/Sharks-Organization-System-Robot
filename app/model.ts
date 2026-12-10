@@ -386,3 +386,15 @@ export function taskStructureError(items:Item[]):string|undefined{
  function cycle(i:Item):boolean{if(visiting.has(i.id))return true;if(done.has(i.id))return false;visiting.add(i.id);for(const id of [...taskLinks(i),...subtasks(i,items).map(c=>c.id)]){const dep=byId.get(id);if(dep&&cycle(dep))return true}visiting.delete(i.id);done.add(i.id);return false}
  if(tasks.some(cycle))return 'Dependências e subtarefas formam um ciclo. Revise os vínculos.';
 }
+
+export const responsibilityGroups=[{area:'Mecânica',label:'Mecânicos'},{area:'CAD',label:'Projetistas (CAD)'},{area:'Programação',label:'Programadores'}] as const;
+export function activeResponsibles(items:Item[]){return items.filter(p=>p.section==='Pessoas'&&p.status==='Ativo')}
+export function taskOwnerLabel(i:Item,items:Item[]):string{
+ const ids=taskOwnerIds(i,items),active=activeResponsibles(items);
+ if(!ids.length)return taskOwnerNames(i,items).join(', ');
+ if(active.length&&active.every(p=>ids.includes(p.id))&&ids.every(id=>active.some(p=>p.id===id)))return 'Todos';
+ const remaining=new Set(ids),labels:string[]=[];
+ for(const group of responsibilityGroups){const members=active.filter(p=>p.area===group.area);if(members.length>1&&members.every(p=>remaining.has(p.id))){labels.push(group.label);members.forEach(p=>remaining.delete(p.id))}}
+ for(const id of remaining){const person=items.find(p=>p.section==='Pessoas'&&p.id===id);if(person)labels.push(person.title)}
+ return labels.join(', ');
+}
