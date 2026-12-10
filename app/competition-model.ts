@@ -1,6 +1,9 @@
 import {score,type ScoutProfile} from './match-predictor';
 import {normalizeTeam,importProfile,fromStatbotics} from './statbotics-import-model';
 export type Scope={season:number;event:string};
+export type PitData={name?:string;drivetrain?:string;weight?:number|null;speed?:number|null;auto?:number|null;teleop?:number|null;endgame?:number|null;reliability?:number|null;defense?:number|null;cycle?:number|null;compatibility?:number|null;autoCompatibility?:number|null;mechanisms?:string;intake?:string;scoring?:string;autoRoutes?:string;endgameAbility?:string;strategy?:string;issues?:string;photo?:string;note?:string};
+export type PitProfile={season:number;event:string;team:number;data:PitData;revision:number;updated_at:string};
+
 export type ObservationData={functional:boolean;auto?:number|null;teleop?:number|null;endgame?:number|null;defense?:number|null;penalties?:number|null;cycle?:number|null;attempts?:number|null;successes?:number|null;autoSuccess?:boolean|null;endSuccess?:boolean|null;mobility?:number|null;compatibility?:number|null;autoCompatibility?:number|null;role?:string;mechanisms?:string;strategy?:string;note?:string};
 export type Observation={season:number;event:string;team:number;match:string;data:ObservationData;revision:number;updated_at:string};
 export type EventTeam={team:number;name:string;epa:number|null;rank:number|null;wins:number|null;losses:number|null;ties:number|null;rp:number|null;profile:ScoutProfile|null};
@@ -39,22 +42,26 @@ export function observationStats(rows:Observation[]){
  const rate=(key:'autoSuccess'|'endSuccess')=>{const flags=rows.map(r=>r.data[key]).filter((x):x is boolean=>typeof x==='boolean');return flags.length?100*flags.filter(Boolean).length/flags.length:null};
  return {count:rows.length,active:active.length,reliability:rows.length?100*active.length/rows.length:null,auto:mean(nums(active,'auto')),teleop:mean(nums(active,'teleop')),endgame:mean(nums(active,'endgame')),deviation:avg!==null&&totals.length>=2?Math.sqrt(totals.reduce((s,v)=>s+(v-avg)**2,0)/(totals.length-1)):null,defense:mean(nums(active,'defense')),penalties:mean(nums(rows,'penalties')),cycle:mean(nums(active,'cycle')),accuracy:attempts>0?100*successes/attempts:null,mobility:mean(nums(active,'mobility')),compatibility:mean(nums(rows,'compatibility')),autoCompatibility:mean(nums(rows,'autoCompatibility')),autoSuccess:rate('autoSuccess'),endSuccess:rate('endSuccess')};
 }
-export function combineProfiles(saved:ScoutProfile[],live:EventTeam[],observations:Observation[],scope:Scope):ScoutProfile[]{
+export function combineProfiles(saved:ScoutProfile[],live:EventTeam[],observations:Observation[],scope:Scope,pits:PitProfile[]=[]):ScoutProfile[]{
  const by=new Map(saved.map(p=>[p.team,p]));for(const t of live){if(t.profile){const old=by.get(t.team);if(!old)by.set(t.team,t.profile);else if(fromStatbotics(old.note))by.set(t.team,{...old,auto_points:t.profile.auto_points,teleop_points:t.profile.teleop_points,endgame_points:t.profile.endgame_points,samples:t.profile.samples,name:t.name||old.name})}}
- for(const team of new Set(observations.map(r=>r.team))){
-  const stats=observationStats(observations.filter(r=>r.team===team)),old=by.get(team);
-  if(!old&&(!stats.active||stats.auto===null||stats.teleop===null||stats.endgame===null))continue;
-  const base=old??{team,season:scope.season,event:scope.event,name:live.find(t=>t.team===team)?.name||'',auto_points:0,teleop_points:0,endgame_points:0,reliability:100,deviation:null,defense:0,penalties:0,samples:0,note:'Scouting próprio',revision:0,updated_at:''};
-  const blend=(v:number|null,prior:number)=>v===null?prior:old?(v*stats.active+3*prior)/(stats.active+3):v;
-  by.set(team,{...base,auto_points:blend(stats.auto,base.auto_points),teleop_points:blend(stats.teleop,base.teleop_points),endgame_points:blend(stats.endgame,base.endgame_points),reliability:stats.reliability??base.reliability,deviation:stats.deviation??base.deviation,defense:stats.defense??base.defense,penalties:stats.penalties??base.penalties,samples:stats.count,note:'Scouting combinado | '+stats.count+' partidas observadas; '+base.note})
+ const ids=new Set([...by.keys(),...observations.map(r=>r.team),...pits.map(r=>r.team)]);
+ for(const team of ids){
+  const stats=observationStats(observations.filter(r=>r.team===team)),old=by.get(team),pit=pits.find(p=>p.team===team)?.data;
+  const phase=(prior:number|undefined,estimate:number|null|undefined,observed:number|null)=>{let sum=0,w=0;if(prior!==undefined){sum+=prior*3;w+=3}if(estimate!=null){sum+=estimate;w++}if(observed!==null){sum+=observed*stats.active;w+=stats.active}return w?sum/w:null};
+  const auto=phase(old?.auto_points,pit?.auto,stats.auto),teleop=phase(old?.teleop_points,pit?.teleop,stats.teleop),endgame=phase(old?.endgame_points,pit?.endgame,stats.endgame);
+  if(auto===null||teleop===null||endgame===null)continue;
+  if(!pit&&!stats.count)continue;
+  const base=old??{team,season:scope.season,event:scope.event,name:live.find(t=>t.team===team)?.name||pit?.name||'',auto_points:0,teleop_points:0,endgame_points:0,reliability:100,deviation:null,defense:0,penalties:0,samples:0,note:'Sem perfil prévio',revision:0,updated_at:''};
+  const reliability=stats.reliability??pit?.reliability??base.reliability,defense=stats.defense??pit?.defense??base.defense;
+  by.set(team,{...base,name:base.name||pit?.name||'',auto_points:auto,teleop_points:teleop,endgame_points:endgame,reliability,deviation:stats.deviation??base.deviation,defense,penalties:stats.penalties??base.penalties,samples:stats.count||base.samples,note:'Scouting combinado | Arena: '+stats.count+' partidas; Pit: '+(pit?'ficha registrada':'sem ficha')+'; '+base.note});
  }
  return [...by.values()].sort((a,b)=>a.team-b.team)
 }
-export function rankPartners(anchor:ScoutProfile,profiles:ScoutProfile[],observations:Observation[],excluded:number[]){
+export function rankPartners(anchor:ScoutProfile,profiles:ScoutProfile[],observations:Observation[],excluded:number[],pits:PitProfile[]=[]){
  const max=Math.max(1,...profiles.map(score)),phases=['auto_points','teleop_points','endgame_points'] as const,phaseMax=phases.map(k=>Math.max(1,...profiles.map(p=>p[k]))),weak=phases.map((k,i)=>anchor[k]/phaseMax[i]).reduce((b,x,i,a)=>x<a[b]?i:b,0);
- return profiles.filter(p=>p.team!==anchor.team&&!excluded.includes(p.team)).map(p=>{const o=observationStats(observations.filter(r=>r.team===p.team)),power=score(p)*p.reliability/100/max*100,complement=p[phases[weak]]/phaseMax[weak]*100,compat=anchor.team!==9199||o.compatibility===null?null:o.compatibility*20,autoCompat=anchor.team!==9199||o.autoCompatibility===null?null:o.autoCompatibility*20,defense=o.defense===null&&p.note.includes('Statbotics |')&&p.defense===0?null:p.defense/Math.max(1,...profiles.map(x=>x.defense))*100,risk=p.penalties/max*100;
+ return profiles.filter(p=>p.team!==anchor.team&&!excluded.includes(p.team)).map(p=>{const o=observationStats(observations.filter(r=>r.team===p.team)),pit=pits.find(x=>x.team===p.team)?.data,compatValue=o.compatibility??pit?.compatibility??null,autoCompatValue=o.autoCompatibility??pit?.autoCompatibility??null,power=score(p)*p.reliability/100/max*100,complement=p[phases[weak]]/phaseMax[weak]*100,compat=anchor.team!==9199||compatValue===null?null:compatValue*20,autoCompat=anchor.team!==9199||autoCompatValue===null?null:autoCompatValue*20,defense=o.defense===null&&pit?.defense==null&&p.note.includes('Statbotics |')&&p.defense===0?null:p.defense/Math.max(1,...profiles.map(x=>x.defense))*100,risk=p.penalties/max*100;
  const components=[{v:power,w:55},{v:complement,w:20},{v:defense,w:5},{v:compat,w:12},{v:autoCompat,w:8}].filter((x):x is {v:number;w:number}=>x.v!==null);
  const rating=Math.max(0,components.reduce((s,x)=>s+x.v*x.w,0)/components.reduce((s,x)=>s+x.w,0)-Math.min(15,risk));
- return {profile:p,rating,power,complement,weak:['Autônomo','Teleoperado','Endgame'][weak],stats:o,compat,autoCompat};
+ return {profile:p,rating,power,complement,weak:['Autônomo','Teleoperado','Endgame'][weak],stats:o,compat,autoCompat,pit};
  }).sort((a,b)=>b.rating-a.rating||a.profile.team-b.profile.team)
 }
