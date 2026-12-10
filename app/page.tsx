@@ -43,7 +43,7 @@ export default function Page() {
       const {
         data: { subscription },
       } = client.auth.onAuthStateChange((event, session) => {
-        if (event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') return;
+        if (event === 'USER_UPDATED') return;
         const next=session?.user.id||null;
         const changed=authIdentity.current!==next;
         if(changed||event==='SIGNED_OUT'){
@@ -169,9 +169,10 @@ export default function Page() {
       <div className="accessBar">
         <span>
           {state.email || 'Visitante'} ·{' '}
-          {state.role === 'admin' ? 'Administrador' : state.can_edit ? 'Integrante' : 'Somente consulta'}
+          {state.role === 'admin' ? 'Administrador' : state.can_edit ? 'Integrante · Pode criar e editar' : 'Somente consulta'}
         </span>
         <div>
+          <button disabled={busy} onClick={()=>void refresh()} title="Atualizar permissões sem sair do painel">Atualizar acesso</button>
           {state.role === 'admin' && (
             <button onClick={() => setAdmin((v) => !v)}>
               {admin ? 'Voltar ao SOS' : 'Administradores e acesso'}
@@ -306,7 +307,7 @@ function Admin({
     <div className="accessScreen">
       <section className="accessPanel adminPanel">
         <h1>Administradores e acesso</h1>
-        <p className="adminIntro">Crie contas, defina permissões e gerencie quem pode acessar o SOS.</p>
+        <p className="adminIntro">Integrantes podem criar e editar os registros de trabalho, incluindo tarefas, CAD e documentos. Exclusões, gestão de contas e ajustes administrativos do ponto ficam reservados aos administradores.</p>
         <div className="adminCreateCard">
           <h2>Criar usuário</h2>
           <p>O usuário receberá acesso imediato com o e-mail e a senha definidos. Confira o endereço antes de confirmar.</p>
@@ -325,7 +326,7 @@ function Admin({
             <label>
               Nível de acesso
               <select value={newRole} onChange={e => setNewRole(e.target.value as 'member' | 'admin')} disabled={busy}>
-                <option value="member">Integrante</option>
+                <option value="member">Integrante (criar e editar registros)</option>
                 <option value="admin">Administrador</option>
               </select>
             </label>
