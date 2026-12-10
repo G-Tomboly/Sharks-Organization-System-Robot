@@ -1,5 +1,9 @@
 import {score,type ScoutProfile} from './match-predictor';
 import {normalizeTeam,importProfile,fromStatbotics} from './statbotics-import-model';
+import festivalTeams from './statbotics-2026brba-teams.json';
+import osascoTeams from './statbotics-2026brsp-teams.json';
+import festivalMatches from './statbotics-2026brba-matches.json';
+import osascoMatches from './statbotics-2026brsp-matches.json';
 export type Scope={season:number;event:string};
 export type PitData={name?:string;drivetrain?:string;weight?:number|null;speed?:number|null;auto?:number|null;teleop?:number|null;endgame?:number|null;reliability?:number|null;defense?:number|null;cycle?:number|null;compatibility?:number|null;autoCompatibility?:number|null;mechanisms?:string;intake?:string;scoring?:string;autoRoutes?:string;endgameAbility?:string;strategy?:string;issues?:string;photo?:string;note?:string};
 export type PitProfile={season:number;event:string;team:number;data:PitData;revision:number;updated_at:string};
@@ -8,7 +12,7 @@ export type ObservationData={functional:boolean;auto?:number|null;teleop?:number
 export type Observation={season:number;event:string;team:number;match:string;data:ObservationData;revision:number;updated_at:string};
 export type EventTeam={team:number;name:string;epa:number|null;rank:number|null;wins:number|null;losses:number|null;ties:number|null;rp:number|null;profile:ScoutProfile|null};
 export type EventMatch={key:string;name:string;red:number[];blue:number[];redScore:number|null;blueScore:number|null;redWin:number|null;status:string;time:number;epa:Record<string,number>};
-export type EventLive={teams:EventTeam[];matches:EventMatch[];updated:string};
+export type EventLive={teams:EventTeam[];matches:EventMatch[];updated:string;source?:'live'|'snapshot'};
 type Obj=Record<string,unknown>;
 const obj=(v:unknown):Obj=>v&&typeof v==='object'&&!Array.isArray(v)?v as Obj:{};
 const n=(v:unknown):number|null=>typeof v==='number'&&Number.isFinite(v)?v:null;
@@ -28,12 +32,46 @@ export function parseEventMatch(raw:unknown,scope:Scope):EventMatch|null{
  const rs=n(r.red_score),bs=n(r.blue_score),prob=n(p.red_win_prob);
  return {key,name:st(x.match_name)||key.split('_')[1],red:teams(obj(a.red).team_keys),blue:teams(obj(a.blue).team_keys),redScore:rs!==null&&rs>=0?rs:null,blueScore:bs!==null&&bs>=0?bs:null,redWin:prob!==null&&prob>=0&&prob<=1?prob:null,status:st(x.status),time:n(x.time)??n(x.predicted_time)??0,epa}
 }
-export async function fetchEvent(scope:Scope):Promise<EventLive>{
+async function fetchOfficialEvent(scope:Scope):Promise<EventLive>{
  if(!eventCode(scope))throw Error('Selecione o código oficial do torneio.');
  const fetchRows=async(path:string,limit:number)=>{const rows:unknown[]=[];for(let offset=0;offset<2000;offset+=limit){const r=await fetch('https://api.statbotics.io/v3/'+path+'?event='+scope.event+'&limit='+limit+'&offset='+offset,{credentials:'omit',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Statbotics: HTTP '+r.status);const d:unknown=await r.json();if(!Array.isArray(d))throw Error('Formato inesperado do Statbotics.');rows.push(...d);if(d.length<limit)break}return rows};
  const [t,m]=await Promise.all([fetchRows('team_events',100),fetchRows('matches',100)]);
- return {teams:t.map(x=>parseEventTeam(x,scope)).filter((x):x is EventTeam=>!!x),matches:m.map(x=>parseEventMatch(x,scope)).filter((x):x is EventMatch=>!!x).sort((a,b)=>a.time-b.time||a.key.localeCompare(b.key)),updated:new Date().toISOString()};
+ return {teams:t.map(x=>parseEventTeam(x,scope)).filter((x):x is EventTeam=>!!x),matches:m.map(x=>parseEventMatch(x,scope)).filter((x):x is EventMatch=>!!x).sort((a,b)=>a.time-b.time||a.key.localeCompare(b.key)),updated:new Date().toISOString(),source:'live'};
 }
+
+export const brazil2026Base='Brasil 2026 - referência 2027';
+export const consolidated2026=(scope:Scope)=>scope.season===2026&&scope.event===brazil2026Base;
+export const syncableEvent=(scope:Scope)=>eventCode(scope)||consolidated2026(scope);
+const brazilEvents=[{season:2026,event:'2026brba'},{season:2026,event:'2026brsp'}];
+const names:Record<string,string>={'2026brba':'Festival SESI','2026brsp':'Osasco'};
+export function combineBrazil2026(events:EventLive[],scope:Scope):EventLive{
+ const ids=[...new Set(events.flatMap(e=>e.teams.map(t=>t.team)))];
+ const teams=ids.map(team=>{
+  const rows=events.flatMap(e=>e.teams.filter(t=>t.team===team)),ps=rows.map(r=>r.profile).filter((p):p is ScoutProfile=>p!==null);
+  const denom=ps.reduce((s,p)=>s+Math.max(1,p.samples),0);
+  const avg=(key:'auto_points'|'teleop_points'|'endgame_points')=>ps.reduce((s,p)=>s+p[key]*Math.max(1,p.samples),0)/denom;
+  const sum=(key:'wins'|'losses'|'ties')=>rows.every(r=>r[key]!==null)?rows.reduce((s,r)=>s+(r[key]||0),0):null;
+  const profile=ps.length?{...ps[0],season:scope.season,event:scope.event,auto_points:avg('auto_points'),teleop_points:avg('teleop_points'),endgame_points:avg('endgame_points'),samples:ps.reduce((s,p)=>s+p.samples,0),note:'Statbotics | Brasil 2026 | EPA final por evento ponderado por partidas. Parâmetros neutros para fatores não observados.',updated_at:events[0].updated}:null;
+  return {team,name:rows[0].name,epa:profile?score(profile):null,rank:null,wins:sum('wins'),losses:sum('losses'),ties:sum('ties'),rp:null,profile}
+ }).sort((a,b)=>a.team-b.team);
+ const matches=events.flatMap(e=>e.matches.map(m=>({...m,name:(names[m.key.split('_')[0]]||m.key.split('_')[0])+' · '+m.name}))).sort((a,b)=>a.time-b.time||a.key.localeCompare(b.key));
+ return {teams,matches,updated:events.map(e=>e.updated).sort()[0],source:events.every(e=>e.source==='live')?'live':'snapshot'};
+}
+export function historicalSnapshot(scope:Scope):EventLive|null{
+ const event=(s:Scope,teams:unknown[],matches:unknown[]):EventLive=>({teams:teams.map(x=>parseEventTeam(x,s)).filter((x):x is EventTeam=>!!x),matches:matches.map(x=>parseEventMatch(x,s)).filter((x):x is EventMatch=>!!x).sort((a,b)=>a.time-b.time||a.key.localeCompare(b.key)),updated:'2026-12-10',source:'snapshot'});
+ if(scope.season!==2026)return null;
+ if(scope.event==='2026brba')return event(scope,festivalTeams,festivalMatches);
+ if(scope.event==='2026brsp')return event(scope,osascoTeams,osascoMatches);
+ if(consolidated2026(scope))return combineBrazil2026([event(brazilEvents[0],festivalTeams,festivalMatches),event(brazilEvents[1],osascoTeams,osascoMatches)],scope);
+ return null
+}
+export async function fetchEvent(scope:Scope):Promise<EventLive>{
+ if(!consolidated2026(scope))return fetchOfficialEvent(scope);
+ const events=await Promise.all(brazilEvents.map(fetchOfficialEvent));
+ if(events.some(e=>!e.teams.length||!e.matches.length))throw Error('Resposta incompleta dos regionais de 2026.');
+ return combineBrazil2026(events,scope);
+}
+
 const mean=(a:number[])=>a.length?a.reduce((s,v)=>s+v,0)/a.length:null;
 const nums=(rows:Observation[],key:keyof ObservationData)=>rows.map(r=>r.data[key]).filter((x):x is number=>typeof x==='number'&&Number.isFinite(x));
 export function observationStats(rows:Observation[]){
