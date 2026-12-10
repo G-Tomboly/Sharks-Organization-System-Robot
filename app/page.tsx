@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState, useRef, type FormEvent } from 'react';
 import Office from './office';
+import {PersonalAccount} from './personal-profile';
 import {WorkspaceScope,clearWorkspace} from './workspace-state';
 import { access, getClient, rpc, errorMessage, type Access, type Member } from './supabase';
 import './access.css';
@@ -168,14 +169,7 @@ export default function Page() {
     <>
       <div className="accessBar sosAccountBar">
         <div className="sosAccountBrand"><span>SOS Robot</span><small>Ambiente interno da Sharks</small></div>
-        <details className="sosAccountMenu">
-          <summary><span className="sosAccountAvatar">{(state.email||'V').slice(0,1).toUpperCase()}</span><span><b>{state.role==='admin'?'Administrador':state.can_edit?'Integrante':'Visitante'}</b><small>{state.email||'Somente consulta'}</small></span><span className="sosAccountChevron">⌄</span></summary>
-          <div className="sosAccountActions">
-          <button disabled={busy} onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');void refresh()}}>Atualizar acesso</button>
-          {state.role === 'admin' && <button onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');setAdmin(v=>!v)}}>{admin?'Voltar ao SOS':'Administradores e acesso'}</button>}
-          {state.signed_in?<button disabled={busy} onClick={()=>void signOut()}>Sair</button>:<button onClick={()=>setLogin(true)}>Entrar</button>}
-          </div>
-        </details>
+        <PersonalAccount key={state.email||'account'} email={state.email||''} role={state.role||'member'} busy={busy} admin={admin} onRefresh={()=>void refresh()} onAdmin={()=>setAdmin(v=>!v)} onSignOut={()=>void signOut()}/>
       </div>
       {error && <p role="alert">{error}</p>}
       {admin && state.role === 'admin' ? (
