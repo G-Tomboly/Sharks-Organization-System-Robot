@@ -6,7 +6,7 @@ import { examples, interpret, type Reply } from './assistant-model';
 import { getClient } from './supabase';
 import type { Board } from './model';
 import './sos.css';
-type Message = { who: 'Você' | 'SOS'; text: string };
+type Message = { who: 'Você' | 'SOS'; text: string; external?: boolean };
 export default function Assistant({
   board,
   revision,
@@ -28,27 +28,32 @@ export default function Assistant({
     ]),
     [pending, P] = useWorkspaceState<{ reply: Reply; revision: number } | null>('assistant.pending',null),
     [busy, B] = useState(false),
-    [ai, A] = useState(false);
+    [ai, A] = useWorkspaceState('assistant.geminiConsent',false),[provider,Provider]=useState(''),[remaining,R]=useState<number|null>(null);
   const lock = useRef(false);
-  const append = (who: Message['who'], text: string) => M((old) => [...old.slice(-49), { who, text }]);
+  const append = (who: Message['who'], text: string, external=false) => M((old) => [...old.slice(-49), { who, text, external }]);
   async function send(raw: string) {
     if (!raw.trim() || lock.current || disabled || pending) return;
     lock.current = true;
     B(true);
     I('');
-    append('Você', raw);
+    append('Você', raw,ai);
     try {
       let command = raw;
       if (ai) {
         try {
-          const { data, error } = await getClient().functions.invoke('sos-assistant', {
-            body: { message: raw },
-          });
-          if (error || typeof data?.command !== 'string' || !data.command.trim()) throw new Error();
-          command = data.command;
-          append('SOS', 'Comando interpretado: ' + command);
-        } catch {
-          append('SOS', 'IA externa indisponível. Usando o assistente local.');
+          const {data:{session}}=await getClient().auth.getSession();
+          if(!session?.access_token)throw Error('Entre no SOS novamente.');
+          const history=messages.filter(m=>m.external).slice(-6).map(m=>({role:m.who==='Você'?'user':'assistant',content:m.text.slice(0,1000)}));
+          const response=await fetch('/api/assistant/',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({message:raw,history}),signal:AbortSignal.timeout(30000)});
+          const data=await response.json();
+          if(!response.ok)throw Error(typeof data.error==='string'?data.error:'IA indisponível.');
+          Provider('Gemini 3.1 Flash Lite');R(typeof data.remaining==='number'?data.remaining:null);
+          if(data.kind==='reply'&&typeof data.text==='string'){append('SOS',data.text,true);return}
+          if(data.kind!=='command'||typeof data.command!=='string'||!data.command.trim())throw Error('Resposta inválida.');
+          command=data.command;
+        } catch(e) {
+          Provider('');
+          append('SOS',(e instanceof Error?e.message:'IA indisponível.')+' Vou tentar interpretar seu pedido localmente.');
         }
       }
       const reply = interpret(command, board);
@@ -114,16 +119,16 @@ export default function Assistant({
                 if (
                   e.target.checked &&
                   !confirm(
-                    'Apenas o texto digitado será enviado ao Gemini. Não inclua dados pessoais, segredos ou informações confidenciais. Continuar?',
+                    'Suas mensagens e respostas recentes da IA serão enviadas ao Gemini pela Vercel. O painel, arquivos e dados de outros integrantes não são enviados automaticamente. Não inclua informações pessoais ou confidenciais. Ativar?',
                   )
                 )
                   return;
                 A(e.target.checked);
               }}
             />{' '}
-            IA externa opcional (Gemini)
+            Modo IA · Gemini 3.1 Flash Lite
           </label>
-          <div className="sos-messages" role="log" aria-live="polite">
+          <div className="sos-ai-status" role="status">{ai?(provider?provider+(remaining===null?'':' · até '+remaining+' pedidos restantes hoje'):'IA ativada · aguardando mensagem'):'Modo local · ative a IA acima para conversar livremente'}</div><div className="sos-messages" role="log" aria-live="polite">
             {messages.map((m, i) => (
               <div key={i} className={m.who === 'Você' ? 'sos-user' : 'sos-bot'}>
                 <small>{m.who}</small>
@@ -131,6 +136,7 @@ export default function Assistant({
               </div>
             ))}
           </div>
+          {busy&&<div className="sos-ai-status" role="status">Assistente processando…</div>}
           {pending && (
             <div className="sos-preview">
               <b>Confirmar alteração</b>
@@ -202,7 +208,7 @@ export default function Assistant({
           >
             <input
               aria-label="Mensagem"
-              placeholder="O que vamos organizar?"
+              placeholder="Pergunte ou peça uma ação…"
               value={input}
               maxLength={1000}
               disabled={busy || !!pending || disabled}

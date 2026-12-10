@@ -7,3 +7,5 @@
 .priorities{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px;align-items:start}
 .priorities .panel{min-width:0}.priorities .panelHead h3{overflow-wrap:anywhere}.priorities .row{width:100%;text-align:left}.priorities .details{min-width:0;overflow-wrap:anywhere}.priorityText{font-weight:600}
 @media(min-width:950px){.priorities.eisenhower{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.sos-ai-status{font-size:11px;padding:7px 12px;color:#590C1B;background:#F7F1EC;border-bottom:1px solid #e6d9d3}.sos-chat .sos-ai{color:#171717}.sos-chat .sos-bot p,.sos-chat .sos-user p{white-space:pre-wrap;overflow-wrap:anywhere}
