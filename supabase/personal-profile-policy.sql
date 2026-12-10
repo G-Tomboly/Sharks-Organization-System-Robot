@@ -1,0 +1,7 @@
+create function sharks_private.profile_member() returns boolean language sql stable security definer set search_path='' as $$select auth.uid() is not null and coalesce(public.sharks_role(),'') in ('member','admin')$$;
+revoke all on function sharks_private.profile_member() from public,anon,authenticated;
+grant execute on function sharks_private.profile_member() to authenticated;
+alter policy profile_select on public.sharks_personal_profiles using(user_id=(select auth.uid()) and (select sharks_private.profile_member()));
+alter policy profile_insert on public.sharks_personal_profiles with check(user_id=(select auth.uid()) and (select sharks_private.profile_member()));
+alter policy profile_update on public.sharks_personal_profiles using(user_id=(select auth.uid()) and (select sharks_private.profile_member())) with check(user_id=(select auth.uid()) and (select sharks_private.profile_member()));
+alter table public.sharks_personal_profiles add constraint avatar_values_numeric check(jsonb_typeof(avatar->'skin')='number' and jsonb_typeof(avatar->'hair')='number' and jsonb_typeof(avatar->'hairColor')='number' and jsonb_typeof(avatar->'shirt')='number' and jsonb_typeof(avatar->'accessory')='number' and jsonb_typeof(avatar->'background')='number');
