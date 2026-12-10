@@ -5,4 +5,4 @@
 - Os documentos do quadro permanecem na raiz até que sejam movidos. Mover não modifica os registros originais do quadro.
 - O armazenamento não usa URLs públicas. O download exige sessão autorizada e a política de acesso do bucket. O envio reserva primeiro uma linha de metadados, grava no Storage e só então conclui a publicação após validar o tamanho. Uploads interrompidos podem ser concluídos ou cancelados pelo autor.
 - Administradores podem arquivar e restaurar arquivos e pastas vazias, com justificativa. Arquivamento mantém os bytes armazenados. O histórico registra as operações.
-- Para um ambiente novo, após o esquema principal, aplique a migração de banco `sharks_document_library_private_storage` (a migração está registrada no projeto Supabase de produção). Não use a chave de serviço no navegador.
+- Para um ambiente novo, após o esquema principal, aplique a migração de banco `supabase/document-library.sql` (já aplicada ao projeto Supabase de produção). Não use a chave de serviço no navegador.
