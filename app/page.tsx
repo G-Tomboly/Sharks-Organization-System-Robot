@@ -166,26 +166,16 @@ export default function Page() {
     );
   return (
     <>
-      <div className="accessBar">
-        <span>
-          {state.email || 'Visitante'} ·{' '}
-          {state.role === 'admin' ? 'Administrador' : state.can_edit ? 'Integrante · Pode criar e editar' : 'Somente consulta'}
-        </span>
-        <div>
-          <button disabled={busy} onClick={()=>void refresh()} title="Atualizar permissões sem sair do painel">Atualizar acesso</button>
-          {state.role === 'admin' && (
-            <button onClick={() => setAdmin((v) => !v)}>
-              {admin ? 'Voltar ao SOS' : 'Administradores e acesso'}
-            </button>
-          )}
-          {state.signed_in ? (
-            <button disabled={busy} onClick={() => void signOut()}>
-              Sair
-            </button>
-          ) : (
-            <button onClick={() => setLogin(true)}>Entrar</button>
-          )}
-        </div>
+      <div className="accessBar sosAccountBar">
+        <div className="sosAccountBrand"><span>SOS Robot</span><small>Ambiente interno da Sharks</small></div>
+        <details className="sosAccountMenu">
+          <summary><span className="sosAccountAvatar">{(state.email||'V').slice(0,1).toUpperCase()}</span><span><b>{state.role==='admin'?'Administrador':state.can_edit?'Integrante':'Visitante'}</b><small>{state.email||'Somente consulta'}</small></span><span className="sosAccountChevron">⌄</span></summary>
+          <div className="sosAccountActions">
+          <button disabled={busy} onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');void refresh()}}>Atualizar acesso</button>
+          {state.role === 'admin' && <button onClick={e=>{e.currentTarget.closest('details')?.removeAttribute('open');setAdmin(v=>!v)}}>{admin?'Voltar ao SOS':'Administradores e acesso'}</button>}
+          {state.signed_in?<button disabled={busy} onClick={()=>void signOut()}>Sair</button>:<button onClick={()=>setLogin(true)}>Entrar</button>}
+          </div>
+        </details>
       </div>
       {error && <p role="alert">{error}</p>}
       {admin && state.role === 'admin' ? (
