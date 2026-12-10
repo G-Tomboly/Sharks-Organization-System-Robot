@@ -2,7 +2,8 @@
 import {useWorkspaceState} from './workspace-state';
 import './gantt-view.css';
 import {ChevronLeft,ChevronRight} from 'lucide-react';
-import {monday,subtasks,type Item} from './model';
+import {monday,subtasks,type Item,type Board} from './model';
+import {ROBOT_PHASES,phaseOf,type RobotPhase} from './robot-roadmap';
 
 export const gantt='Cronograma de Gantt',calendar='Calendário';
 const dateLabel=(date:string)=>new Date(date+'T12:00:00Z').toLocaleDateString('pt-BR',{timeZone:'UTC',day:'2-digit',month:'2-digit'});
@@ -12,25 +13,48 @@ function offset(date:string,days:number){
  return result.toISOString().slice(0,10);
 }
 type Props={items:Item[],onEdit:(i:Item)=>void};
-export function Gantt({items,all,onEdit,week}:{week:string,all:Item[]}&Props){
- const [first,setFirst]=useWorkspaceState('gantt.week',week,true),[collapsed,C]=useWorkspaceState<string[]>('gantt.collapsed',[],true);
+type Period={start:string;end:string};
+type Group={id:RobotPhase|'';name:string;items:Item[];period:Period|null;planned:boolean};
+const distance=(a:string,b:string)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/86400000);
+const isDate=(d:string)=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+'T12:00:00Z'));
+const periodOf=(i:Item):Period|null=>isDate(i.date)&&isDate(i.begin||i.date)&&(i.begin||i.date)<=i.date?{start:i.begin||i.date,end:i.date}:null;
+function span(periods:(Period|null)[]):Period|null{const valid=periods.filter((p):p is Period=>!!p);if(!valid.length)return null;return {start:valid.map(p=>p.start).sort()[0],end:valid.map(p=>p.end).sort().at(-1)!}}
+const monthStart=(d:string)=>d.slice(0,7)+'-01';
+function monthOffset(d:string,n:number){const x=new Date(d+'T12:00:00Z');return new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+n,1,12)).toISOString().slice(0,10)}
+const fullDate=(d:string)=>dateLabel(d)+'/'+d.slice(0,4);
+const rangeLabel=(p:Period|null)=>p?fullDate(p.start)+' – '+fullDate(p.end):'Datas a definir';
+export function Gantt({items,all,onEdit,week,roadmap,onPhase,phaseFilter}:{week:string;all:Item[];roadmap:Board['robotRoadmap'];onPhase:()=>void;phaseFilter:string}&Props){
+ const [first,setFirst]=useWorkspaceState('gantt.week',week,true);
+ const [expanded,Expand]=useWorkspaceState<string[]>('gantt.phaseTree.v2',[],true);
  const [mode,Mode]=useWorkspaceState<'full'|'week'>('gantt.mode','full',true);
- const valid=items.filter(i=>/^\d{4}-\d{2}-\d{2}$/.test(i.date)&&/^\d{4}-\d{2}-\d{2}$/.test(i.begin||i.date));
- const starts=valid.map(i=>i.begin||i.date).sort(),ends=valid.map(i=>i.date).sort();
- const start=mode==='full'?starts[0]||week:first,finish=mode==='full'?ends[ends.length-1]||offset(week,6):offset(first,6);
- const daysBetween=(a:string,b:string)=>Math.round((Date.parse(b+'T12:00:00Z')-Date.parse(a+'T12:00:00Z'))/86400000);
- const duration=Math.max(1,daysBetween(start,finish)+1),stride=mode==='week'?1:duration<=35?1:duration<=280?7:Math.ceil(duration/40/7)*7;
- const count=Math.ceil(duration/stride),dates=Array.from({length:count},(_,n)=>offset(start,n*stride));
- const overlaps=(i:Item)=>(i.begin||i.date)<=finish&&i.date>=start;
- const matches=valid.filter(overlaps),matchIds=new Set(matches.map(i=>i.id)),parents=new Set(matches.map(i=>i.parentTaskId||i.id));
- const roots=all.filter(i=>i.section==='Tarefas'&&!i.parentTaskId&&parents.has(i.id)).sort((a,b)=>(a.begin||a.date).localeCompare(b.begin||b.date)||a.title.localeCompare(b.title));
- const rows=roots.flatMap(i=>[{item:i,depth:0},...(!collapsed.includes(i.id)?subtasks(i,all).filter(c=>matchIds.has(c.id)).sort((a,b)=>(a.begin||a.date).localeCompare(b.begin||b.date)).map(c=>({item:c,depth:1})):[])]);
- return <section className="panel planning ganttView"><div className="panelHead ganttHead"><div><h3>{mode==='full'?'Cronograma completo':'Programação semanal'}</h3><small>{matches.length} tarefas e subtarefas · {dateLabel(start)}/{start.slice(0,4)} a {dateLabel(finish)}/{finish.slice(0,4)}</small></div><div className="ganttModes" role="group" aria-label="Período do cronograma"><button className={mode==='full'?'active':''} aria-pressed={mode==='full'} onClick={()=>Mode('full')}>Completo</button><button className={mode==='week'?'active':''} aria-pressed={mode==='week'} onClick={()=>Mode('week')}>Semanal</button></div></div>
- {mode==='week'&&<div className="ganttWeekControls"><div className="weekNav"><button onClick={()=>setFirst(offset(first,-7))} aria-label="Semana anterior"><ChevronLeft/></button><input aria-label="Selecionar semana" type="date" value={first} onChange={e=>{if(e.target.value)setFirst(monday(e.target.value))}}/><button onClick={()=>setFirst(offset(first,7))} aria-label="Próxima semana"><ChevronRight/></button><button onClick={()=>setFirst(monday(new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'})))}>Hoje</button></div></div>}
- <div className="ganttHint"> {mode==='full'?'Todas as datas dos registros filtrados. Escala: '+(stride===1?'dia':stride===7?'semana':stride+' dias')+'.':'Sete dias da semana selecionada.'} Deslize horizontalmente para ver o período. Clique no nome ou na barra para ir à tarefa.</div>
- <div className="planScroll ganttScroll"><div className="timeline ganttTimeline" style={{minWidth:Math.max(690,260+count*70)}}><div className="gRow axis"><strong>Tarefa / subtarefa</strong><div className="days" style={{gridTemplateColumns:'repeat('+count+',minmax(0,1fr))'}}>{dates.map((d,n)=><span key={d}>{mode==='week'?['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'][n]:stride===1?'Dia':stride===7?'Semana':'Período'}<b>{dateLabel(d)}{stride>1?'–'+dateLabel(offset(d,Math.min(stride-1,duration-n*stride-1))):''}</b></span>)}</div></div>
- {rows.map(({item:i,depth})=>{const begin=i.begin||i.date,from=Math.max(0,Math.floor(daysBetween(start,begin)/stride)),end=Math.min(count,Math.floor(daysBetween(start,i.date)/stride)+1),hasChildren=subtasks(i,all).some(c=>matchIds.has(c.id)),isCollapsed=collapsed.includes(i.id),showBar=overlaps(i);return <div className={'gRow '+(depth?'gSubtask':'gParent')} key={i.id}><div className="gTaskLabel">{hasChildren&&<button className="gExpand" aria-label={isCollapsed?'Expandir subtarefas':'Recolher subtarefas'} onClick={()=>C(old=>isCollapsed?old.filter(x=>x!==i.id):[...old,i.id])}>{isCollapsed?'▸':'▾'}</button>}<button className="taskName" onClick={()=>onEdit(i)}>{depth?'↳ ':''}{i.title}<small>{i.begin?dateLabel(i.begin)+'/'+i.begin.slice(0,4):'Início a definir'} – {dateLabel(i.date)+'/'+i.date.slice(0,4)}</small></button></div><div className="track" style={{gridTemplateColumns:'repeat('+count+',minmax(0,1fr))',backgroundSize:(100/count)+'% 100%'}}>{showBar&&<button aria-label={'Abrir '+i.title+' de '+dateLabel(begin)+' até '+dateLabel(i.date)} title={dateLabel(begin)+' – '+dateLabel(i.date)} className={'bar '+(i.status==='Concluído'?'finished':'')+(depth?' childBar':'')} style={{gridColumn:(from+1)+' / '+(end+1)}} onClick={()=>onEdit(i)}>{begin===i.date?dateLabel(begin):dateLabel(begin)+' – '+dateLabel(i.date)}</button>}</div></div>})}</div></div>
- {!rows.length&&<p>Nenhuma tarefa no período com os filtros atuais.</p>}</section>
+ const [zoom,Zoom]=useWorkspaceState<'month'|'week'|'day'>('gantt.zoom.v2','month',true);
+ const groups:Group[]=[...ROBOT_PHASES.map(phase=>{const tasks=items.filter(i=>phaseOf(i,all)===phase.id),plan=roadmap?.[phase.id],planned=!!plan&&isDate(plan.start)&&isDate(plan.end)&&plan.start<=plan.end;return {id:phase.id,name:phase.name,items:tasks,period:planned?{start:plan!.start,end:plan!.end}:span(tasks.map(periodOf)),planned}}),{id:'' as const,name:'Sem fase / compartilhado',items:items.filter(i=>!phaseOf(i,all)),period:span(items.filter(i=>!phaseOf(i,all)).map(periodOf)),planned:false}].filter(g=>(phaseFilter==='Todas'||phaseFilter==='Sem fase'&&!g.id||phaseFilter===g.id)&&(!!g.id||g.items.length>0));
+ const extent=span([...groups.map(g=>g.period),...groups.flatMap(g=>g.items.map(periodOf))]);
+ const scale=mode==='week'?'day':zoom;
+ const rawStart=extent?.start||week,rawEnd=extent?.end||offset(week,6);
+ const start=mode==='week'?first:scale==='day'?rawStart:scale==='week'?monday(rawStart):monthStart(rawStart);
+ const finish=mode==='week'?offset(first,6):scale==='month'?offset(monthOffset(monthStart(rawEnd),1),-1):scale==='week'?offset(monday(rawEnd),6):rawEnd;
+ const duration=Math.max(1,distance(start,finish)+1),pxPerDay=scale==='day'?42:scale==='week'?12:3.5;
+ const width=Math.max(440,Math.min(16000,Math.round(duration*pxPerDay)));
+ const pct=(d:string)=>100*distance(start,d)/duration;
+ const columns:Period[]=[];
+ for(let d=start;d<=finish&&columns.length<10000;){const next=scale==='month'?monthOffset(monthStart(d),1):scale==='week'?offset(d,7):offset(d,1);columns.push({start:d,end:next>finish?finish:offset(next,-1)});d=next}
+ const months:Period[]=[];for(let d=start;d<=finish&&months.length<10000;){const next=monthOffset(monthStart(d),1);months.push({start:d,end:next>finish?finish:offset(next,-1)});d=next}
+ const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Sao_Paulo'});
+ const inRange=(p:Period|null)=>!!p&&p.start<=finish&&p.end>=start;
+ const toggle=(id:string)=>Expand(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
+ const sorted=(list:Item[])=>[...list].sort((a,b)=>(a.begin||a.date).localeCompare(b.begin||b.date)||a.title.localeCompare(b.title));
+ const roots=(g:Group)=>{const ids=new Set(g.items.filter(i=>mode==='full'||inRange(periodOf(i))).map(i=>i.parentTaskId||i.id));return sorted(all.filter(i=>i.section==='Tarefas'&&!i.parentTaskId&&ids.has(i.id)))};
+ const children=(i:Item,g:Group)=>sorted(subtasks(i,all).filter(c=>g.items.some(t=>t.id===c.id)&&(mode==='full'||inRange(periodOf(c)))));
+ const bar=(p:Period|null,label:string,kind:string,click:()=>void)=>{if(!p||!inRange(p))return null;const left=Math.max(0,pct(p.start)),right=Math.min(100,pct(offset(p.end,1)));return <button className={'hierarchyBar '+kind} style={{left:left+'%',width:Math.max(0.35,right-left)+'%'}} title={label+' · '+rangeLabel(p)} aria-label={label+' · '+rangeLabel(p)} onClick={click}/>};
+ const grid=()=> <>{columns.map(c=><span className="ganttGridLine" key={c.start} style={{left:pct(c.start)+'%'}}/>)}{today>=start&&today<=finish&&<span className="ganttTodayLine" style={{left:pct(today)+'%'}}/>}</>;
+ const row=(i:Item,g:Group,depth:number)=>{const kids=children(i,g),key='task:'+i.id,open=expanded.includes(key),p=periodOf(i);return <div key={i.id} className={'hierarchyRow depth'+depth}><div className="hierarchyLabel"><div className="hierarchyIndent">{kids.length>0?<button className="hierarchyToggle" aria-label={(open?'Recolher ':'Expandir ')+i.title} aria-expanded={open} onClick={()=>toggle(key)}>{open?'▾':'▸'}</button>:<span className="hierarchySpacer"/>}<button className="hierarchyName" onClick={()=>onEdit(i)}>{i.title}<small>{rangeLabel(p)}</small></button></div></div><div className="hierarchyTrack">{grid()}{bar(p,i.title,i.status==='Concluído'?'done':depth===2?'sub':'task',()=>onEdit(i))}</div></div>};
+ return <section className="panel planning ganttView hierarchyGantt"><div className="panelHead ganttHead"><div><h3>{mode==='full'?'Cronograma do robô':'Cronograma semanal'}</h3><small>{fullDate(start)} — {fullDate(finish)}</small></div><div className="ganttModes" role="group" aria-label="Período"><button className={mode==='full'?'active':''} onClick={()=>Mode('full')}>Completo</button><button className={mode==='week'?'active':''} onClick={()=>Mode('week')}>Semanal</button></div></div>
+ <div className="ganttToolbar">{mode==='full'?<label>Escala <select value={zoom} onChange={e=>Zoom(e.target.value as 'month'|'week'|'day')}><option value="month">Meses</option><option value="week">Semanas</option><option value="day">Dias</option></select></label>:<div className="weekNav"><button aria-label="Semana anterior" onClick={()=>setFirst(offset(first,-7))}><ChevronLeft/></button><input type="date" aria-label="Selecionar semana" value={first} onChange={e=>{if(e.target.value)setFirst(monday(e.target.value))}}/><button aria-label="Próxima semana" onClick={()=>setFirst(offset(first,7))}><ChevronRight/></button></div>}<button onClick={()=>Expand(groups.flatMap(g=>['phase:'+g.id,...roots(g).map(i=>'task:'+i.id)]))}>Expandir tudo</button><button onClick={()=>Expand([])}>Recolher tudo</button><button onClick={()=>{Mode('week');setFirst(monday(today))}}>Hoje</button></div>
+ <div className="ganttHint">Clique na fase para expandir as tarefas. Clique no nome de uma tarefa para abrir seu registro. As datas das fases vêm de Evolução do robô; quando não definidas, usa-se o período das tarefas vinculadas.</div>
+ <div className="hierarchyScroll"><div className="hierarchyTimeline" style={{width:'calc(var(--gantt-label-width) + '+width+'px)',minWidth:'100%'}}><div className="hierarchyRow hierarchyAxis"><div className="hierarchyLabel">Tarefa / período</div><div className="hierarchyTrack hierarchyHeaders"><div className="hierarchyMonths">{months.map(c=><span key={c.start} style={{left:pct(c.start)+'%',width:(pct(offset(c.end,1))-pct(c.start))+'%'}}>{new Date(c.start+'T12:00:00Z').toLocaleDateString('pt-BR',{month:'long',year:'numeric',timeZone:'UTC'})}</span>)}</div>{scale!=='month'&&<div className="hierarchyDates">{columns.map(c=><span key={c.start} style={{left:pct(c.start)+'%',width:(pct(offset(c.end,1))-pct(c.start))+'%'}}>{dateLabel(c.start)}{scale==='week'?'–'+dateLabel(c.end):''}</span>)}</div>}</div></div>
+ {groups.map(g=>{const id='phase:'+g.id,open=expanded.includes(id),r=roots(g);return <div key={id} className="hierarchyGroup"><div className="hierarchyRow hierarchyPhase"><div className="hierarchyLabel"><button className="hierarchyPhaseName" onClick={()=>toggle(id)} aria-expanded={open}><span>{open?'▾':'▸'}</span><div><b>{g.name}</b><small>{rangeLabel(g.period)}</small></div></button>{g.id&&<button className="hierarchyPhaseLink" title="Abrir planejamento da fase" aria-label={'Abrir planejamento '+g.name} onClick={onPhase}>↗</button>}</div><div className="hierarchyTrack">{grid()}{bar(g.period,g.name,'phase',()=>toggle(id))}</div></div>{open&&(r.length?r.map(i=><div key={i.id}>{row(i,g,1)}{expanded.includes('task:'+i.id)&&children(i,g).map(c=>row(c,g,2))}</div>):<div className="hierarchyRow hierarchyEmpty"><div className="hierarchyLabel">Nenhuma tarefa neste período</div><div className="hierarchyTrack">{grid()}</div></div>)}</div>})}
+ </div></div>{!groups.length&&<p className="ganttHint">Nenhuma fase com os filtros atuais.</p>}</section>
 }
 
 export function TaskCalendar({items,onEdit,week}:{week:string}&Props){
