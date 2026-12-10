@@ -17,7 +17,7 @@ export function interpret(message:string,board:Board,d=today(),makeId=()=>crypto
   if(found.length!==1)return {text:found.length?'Há mais de um resultado. Use o título exato: '+found.map(i=>i.title).join(', '):'Não encontrei esse registro. Confira o título.'};
   const i={...found[0]}; const status=verb==='concluir tarefa'?'Concluído':verb==='iniciar tarefa'?'Em execução':verb==='verificar torneio'?'Verificado':verb==='resolver falha'?'Resolvida':get('status','etapa');
   if(status){const valid=options[section].find(v=>normalize(v)===normalize(status));if(!valid)return {text:'Etapa inválida. Opções: '+options[section].join(', ')};i.status=valid}
-  if(get('responsavel'))i.owner=get('responsavel');if(get('prazo','data')){const v=date(get('prazo','data'),d);if(!v)return {text:'Data inválida. Use AAAA-MM-DD, hoje ou amanhã.'};i.date=v}if(get('correcao'))i.fix=get('correcao');if(get('nota','detalhes'))i.note=get('nota','detalhes');
+  if(get('responsavel')){i.owner=get('responsavel');if(i.section==='Tarefas'){delete i.ownerIds;delete i.ownerId;}}if(get('prazo','data')){const v=date(get('prazo','data'),d);if(!v)return {text:'Data inválida. Use AAAA-MM-DD, hoje ou amanhã.'};i.date=v}if(get('correcao'))i.fix=get('correcao');if(get('nota','detalhes'))i.note=get('nota','detalhes');
   if(i.status==='Concluído'&&(i.block||taskLinks(i).some(id=>items.find(x=>x.id===id)?.status!=='Concluído')))return {text:'A tarefa ainda possui impedimentos ou dependências não concluídas.'};
   if(i.section==='Falhas'&&i.status==='Resolvida'&&!i.fix?.trim())return {text:'Informe a correção e verificação: resolver falha: título; correção: procedimento.'};
   return {text:'Revise a atualização antes de salvar.',item:i};

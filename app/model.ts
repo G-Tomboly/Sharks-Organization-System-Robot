@@ -56,6 +56,8 @@ export type Item = {
   area: string;
   owner: string;
   ownerId?: string;
+  ownerIds?: string;
+  parentTaskId?: string;
   cadUrl?: string;
   status: string;
   date: string;
@@ -354,3 +356,28 @@ export const hasArea = (
 ) =>
   !['Subsistemas', 'Competição'].includes(section) &&
   !(section === 'Pessoas' && personKind === 'Técnico');
+
+export function taskOwnerIds(i:Item,items:Item[]):string[]{
+ if(i.ownerIds!==undefined)return [...new Set(i.ownerIds.split('|').filter(Boolean))];
+ if(i.ownerId&&items.some(p=>p.id===i.ownerId&&p.section==='Pessoas'))return [i.ownerId];
+ const matches=items.filter(p=>p.section==='Pessoas'&&p.title.trim().toLocaleLowerCase('pt-BR')===i.owner.trim().toLocaleLowerCase('pt-BR'));
+ return i.owner.trim()&&matches.length===1?[matches[0].id]:[];
+}
+export function taskOwnerNames(i:Item,items:Item[]):string[]{
+ const ids=taskOwnerIds(i,items);
+ return ids.length?ids.map(id=>items.find(p=>p.id===id&&p.section==='Pessoas')?.title).filter((n):n is string=>!!n):i.ownerIds===undefined&&i.owner.trim()?[i.owner]:[];
+}
+export const subtasks=(i:Item,items:Item[])=>items.filter(x=>x.section==='Tarefas'&&x.parentTaskId===i.id);
+export function taskProgress(i:Item,items:Item[]){const children=subtasks(i,items);const done=children.filter(c=>c.status==='Concluído').length;return {total:children.length,done,percent:children.length?Math.round(done/children.length*100):i.status==='Concluído'?100:0}}
+export function workTasks(items:Item[]){return items.filter(i=>i.section==='Tarefas'&&!subtasks(i,items).length)}
+export function taskStructureError(items:Item[]):string|undefined{
+ const byId=new Map(items.map(i=>[i.id,i]));
+ for(const i of items){
+  if(i.section!=='Tarefas')continue;
+  if(i.ownerIds!==undefined){const ids=i.ownerIds.split('|').filter(Boolean);if(ids.length!==new Set(ids).size||ids.length>30||ids.some(id=>byId.get(id)?.section!=='Pessoas'))return 'Revise os responsáveis da tarefa.'}
+  if(i.parentTaskId){const p=byId.get(i.parentTaskId);if(!p||p.section!=='Tarefas'||p.id===i.id||p.parentTaskId)return 'Escolha uma tarefa principal válida. Apenas um nível de subtarefas é permitido.';if(p.status==='Concluído'&&i.status!=='Concluído')return 'Reabra a tarefa principal antes de adicionar ou reabrir subtarefas.'}
+ }
+ const tasks=items.filter(i=>i.section==='Tarefas'),done=new Set<string>(),visiting=new Set<string>();
+ function cycle(i:Item):boolean{if(visiting.has(i.id))return true;if(done.has(i.id))return false;visiting.add(i.id);for(const id of [...taskLinks(i),...subtasks(i,items).map(c=>c.id)]){const dep=byId.get(id);if(dep&&cycle(dep))return true}visiting.delete(i.id);done.add(i.id);return false}
+ if(tasks.some(cycle))return 'Dependências e subtarefas formam um ciclo. Revise os vínculos.';
+}
