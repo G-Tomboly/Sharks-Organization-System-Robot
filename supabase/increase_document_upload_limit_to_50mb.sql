@@ -12,7 +12,7 @@ returns jsonb language plpgsql security definer set search_path='' as $$
 declare n public.sharks_doc_nodes; new_id uuid:=gen_random_uuid();
 begin
  perform sharks_private.doc_guard();perform sharks_private.doc_parent(p_parent,null);
- if p_name is null or length(trim(p_name)) not between 1 and 240 or p_name ~ '[[:cntrl:]/]' or p_name !~* '\\.(pdf|docx?|xlsx?|pptx?|csv|txt|md|png|jpe?g|webp|zip|stl|step|stp|dxf|json|java|py|cpp|h|log)$' then raise exception 'Tipo ou nome de arquivo não permitido.';end if;
+ if p_name is null or length(trim(p_name)) not between 1 and 240 or p_name ~ '[[:cntrl:]/]' or p_name !~* '\.(pdf|docx?|xlsx?|pptx?|csv|txt|md|png|jpe?g|webp|zip|stl|step|stp|dxf|json|java|py|cpp|h|log)$' then raise exception 'Tipo ou nome de arquivo não permitido.';end if;
  if p_size is null or p_size<1 or p_size>52428800 then raise exception 'Limite de 50 MB por arquivo.';end if;
  if (select count(*) from public.sharks_doc_nodes where created_by=auth.uid() and not ready and archived_at is null)>=20 then raise exception 'Conclua ou cancele os uploads pendentes antes de continuar.';end if;
  insert into public.sharks_doc_nodes(id,kind,name,parent_id,object_path,file_size,mime,ready,created_by) values(new_id,'file',trim(p_name),p_parent,auth.uid()::text||'/'||new_id::text,p_size,left(coalesce(p_mime,'application/octet-stream'),150),false,auth.uid()) returning * into n;
