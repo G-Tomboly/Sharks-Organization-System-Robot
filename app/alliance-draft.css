@@ -18,3 +18,20 @@
 .draftPanel .draftDecisionNext{background:#590C1B}
 @media(max-width:1050px){.draftPanel .draftBoard,.draftPanel .compactBoard .draftBoard{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:620px){.draftPanel .draftBoard,.draftPanel .compactBoard .draftBoard{grid-template-columns:1fr}.draftPanel .draftSlot{min-height:90px}.draftLiveMode{width:100%;justify-content:center}}
+
+/* Competition operator view: alliances and available robots side by side */
+.draftLiveColumns{display:grid;grid-template-columns:minmax(390px,.95fr) minmax(500px,1.25fr);align-items:start;gap:14px;width:100%;min-width:0}
+.draftLiveAlliances,.draftLiveCandidates{min-width:0;display:grid;align-content:start;gap:10px}
+.draftLiveAlliances .draftBoardScroll{height:min(70vh,780px);overflow:auto;overscroll-behavior:contain}
+.draftLiveAlliances .draftBoard{grid-template-columns:repeat(2,minmax(0,1fr));min-width:0;align-items:start}
+.draftLiveAlliances .draftAlliance{min-height:0}
+.draftLiveAlliances .draftSlot{min-height:76px}
+.draftLiveAlliances .compactBoard .draftSlot{min-height:64px}
+.draftLiveCandidates .draftTable{height:min(70vh,780px);max-height:min(70vh,780px);overflow:auto;overscroll-behavior:contain}
+.draftLiveCandidates .draftTable table{min-width:980px}
+.draftLiveCandidates .draftTable.compactTable table{min-width:900px}
+.draftLiveCandidates .draftRankHeader{align-items:center}
+.draftLiveCandidates .draftRankHeader h3,.draftLiveAlliances .draftRankHeader h3{margin:0}
+.draftLiveCandidates .draftTools{align-items:end}
+@media(max-width:1120px){.draftLiveColumns{grid-template-columns:minmax(0,1fr)}.draftLiveAlliances .draftBoardScroll,.draftLiveCandidates .draftTable{height:auto;max-height:58vh}.draftLiveAlliances .draftBoard{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:650px){.draftLiveAlliances .draftBoard{grid-template-columns:repeat(2,minmax(0,1fr))}.draftLiveAlliances .draftSlot{min-height:70px}.draftLiveColumns{gap:18px}}
