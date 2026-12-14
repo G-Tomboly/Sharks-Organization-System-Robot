@@ -16,8 +16,7 @@ export const sections = [
 export const areas = ['Programação', 'CAD', 'Mecânica'];
 
 export const stages = [
-  'Planejado',
-  'Pronto',
+  'Planejada',
   'Em execução',
   'Em validação',
   'Concluído',
@@ -185,7 +184,7 @@ export function seed(): Board {
         'Tarefas',
         'Organizar o chicote do swerve',
         '',
-        'Pronto',
+        'Planejada',
       ),
       row(
         't4',
