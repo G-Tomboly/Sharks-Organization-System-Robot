@@ -179,7 +179,7 @@ export default function Page() {
           onChange={() => void refresh()}
         />
       ) : (
-        <WorkspaceScope key={(state.email||'visitor')+':'+state.role} account={(state.email||'visitor')+':'+state.role}><Office canEdit={state.can_edit} isAdmin={state.role === 'admin'} /></WorkspaceScope>
+        <WorkspaceScope key={(state.email||'visitor')+':'+state.role} account={(state.email||'visitor')+':'+state.role}><Office canEdit={state.role === 'admin'} isAdmin={state.role === 'admin'} /></WorkspaceScope>
       )}
     </>
   );
