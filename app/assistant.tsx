@@ -11,11 +11,13 @@ export default function Assistant({
   board,
   revision,
   disabled,
+  canEdit,
   save,
 }: {
   board: Board;
   revision: number;
   disabled: boolean;
+  canEdit: boolean;
   save: (b: Board) => Promise<boolean>;
 }) {
   const [open, O] = useWorkspaceState('assistant.open',false),
@@ -58,7 +60,10 @@ export default function Assistant({
       }
       const reply = interpret(command, board);
       append('SOS', reply.text);
-      if (reply.item || reply.goal) P({ reply, revision });
+      if (reply.item || reply.goal) {
+        if (!canEdit) append('SOS', 'Como integrante, você pode consultar o SOS, mas não pode criar ou alterar registros pela IA.');
+        else P({ reply, revision });
+      }
     } catch {
       append('SOS', 'Não consegui interpretar o comando. Use um exemplo.');
     } finally {
@@ -67,7 +72,7 @@ export default function Assistant({
     }
   }
   async function apply() {
-    if (!pending || disabled || lock.current) return;
+    if (!canEdit || !pending || disabled || lock.current) return;
     if (pending.revision !== revision) {
       P(null);
       append('SOS', 'O painel foi atualizado. Envie o pedido novamente para evitar sobrescrita.');
@@ -137,7 +142,7 @@ export default function Assistant({
             ))}
           </div>
           {busy&&<div className="sos-ai-status" role="status">Assistente processando…</div>}
-          {pending && (
+          {canEdit && pending && (
             <div className="sos-preview">
               <b>Confirmar alteração</b>
               {pending.reply.item ? (
