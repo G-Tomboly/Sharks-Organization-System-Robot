@@ -15,7 +15,23 @@ const blank=(robot=9199):Routine=>({id:crypto.randomUUID(),name:'Novo autônomo'
 const fmt=(v:number)=>v.toLocaleString('pt-BR',{maximumFractionDigits:1});
 type PathFile={fileName:string;json:any};
 function pathNames(node:any,out:string[]=[]):string[]{if(!node||typeof node!=='object')return out;if(node.type==='path'&&typeof node.data?.pathName==='string')out.push(node.data.pathName);if(Array.isArray(node))node.forEach(v=>pathNames(v,out));else Object.values(node).forEach(v=>pathNames(v,out));return [...new Set(out)]}
-function samplePath(file:PathFile):TrajectoryPoint[]{const waypoints=file.json?.waypoints;if(!Array.isArray(waypoints)||waypoints.length<2)return[];const raw:{x:number;y:number;heading:number}[]=[];for(let i=0;i<waypoints.length-1;i++){const a=waypoints[i],b=waypoints[i+1],p0=a.anchor,p3=b.anchor;if(!p0||!p3)continue;const p1=a.nextControl||p0,p2=b.prevControl||p3;for(let j=0;j<24;j++){const t=j/24,u=1-t;const x=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x;const y=u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y;const dx=3*u*u*(p1.x-p0.x)+6*u*t*(p2.x-p1.x)+3*t*t*(p3.x-p2.x);const dy=3*u*u*(p1.y-p0.y)+6*u*t*(p2.y-p1.y)+3*t*t*(p3.y-p2.y);const tangent=Math.atan2(dy,dx)*180/Math.PI;const startAngle=Number.isFinite(a.holonomicAngle)?a.holonomicAngle:tangent;const endAngle=Number.isFinite(b.holonomicAngle)?b.holonomicAngle:startAngle;let delta=((endAngle-startAngle+540)%360)-180;raw.push({x,y,heading:startAngle+delta*t});}}const last=waypoints[waypoints.length-1].anchor;if(last)raw.push({x:last.x,y:last.y,heading:raw.at(-1)?.heading||0});return raw.map((p,i)=>({x:Math.round(55+p.x/16.54*890),y:Math.round(445-p.y/8.21*390),heading:Math.round(p.heading),label:i?'Trajetória':'Início',time:i/24}))}
+function samplePath(file:PathFile):TrajectoryPoint[]{
+ const waypoints=file.json?.waypoints;if(!Array.isArray(waypoints)||waypoints.length<2)return[];
+ const rotations:{pos:number;deg:number}[]=[];
+ const initial=Number(file.json?.idealStartingState?.rotation);
+ if(Number.isFinite(initial))rotations.push({pos:0,deg:initial});
+ for(const r of file.json?.rotationTargets||[]){const pos=Number(r.waypointRelativePos),deg=Number(r.rotationDegrees);if(Number.isFinite(pos)&&Number.isFinite(deg))rotations.push({pos,deg})}
+ const final=Number(file.json?.goalEndState?.rotation);
+ if(Number.isFinite(final))rotations.push({pos:waypoints.length-1,deg:final});
+ rotations.sort((a,b)=>a.pos-b.pos);
+ const angleAt=(pos:number,tangent:number)=>{if(!rotations.length)return tangent;let left=rotations[0],right=rotations[rotations.length-1];for(let k=0;k<rotations.length-1;k++){if(pos>=rotations[k].pos&&pos<=rotations[k+1].pos){left=rotations[k];right=rotations[k+1];break}}if(pos<=rotations[0].pos)return rotations[0].deg;if(pos>=rotations[rotations.length-1].pos)return rotations[rotations.length-1].deg;const t=(pos-left.pos)/Math.max(.0001,right.pos-left.pos),delta=((right.deg-left.deg+540)%360)-180;return left.deg+delta*t};
+ const raw:{x:number;y:number;heading:number}[]=[];
+ for(let i=0;i<waypoints.length-1;i++){const a=waypoints[i],b=waypoints[i+1],p0=a.anchor,p3=b.anchor;if(!p0||!p3)continue;const p1=a.nextControl||p0,p2=b.prevControl||p3;
+  for(let j=0;j<24;j++){const t=j/24,u=1-t;const x=u*u*u*p0.x+3*u*u*t*p1.x+3*u*t*t*p2.x+t*t*t*p3.x;const y=u*u*u*p0.y+3*u*u*t*p1.y+3*u*t*t*p2.y+t*t*t*p3.y;const dx=3*u*u*(p1.x-p0.x)+6*u*t*(p2.x-p1.x)+3*t*t*(p3.x-p2.x);const dy=3*u*u*(p1.y-p0.y)+6*u*t*(p2.y-p1.y)+3*t*t*(p3.y-p2.y);const tangent=Math.atan2(dy,dx)*180/Math.PI;raw.push({x,y,heading:angleAt(i+t,tangent)})}
+ }
+ const last=waypoints[waypoints.length-1].anchor;if(last)raw.push({x:last.x,y:last.y,heading:angleAt(waypoints.length-1,raw.at(-1)?.heading||0)});
+ return raw.map((p,i)=>({x:Math.round(55+p.x/16.54*890),y:Math.round(471-p.y/8.21*442),heading:Math.round(p.heading),label:i?'Trajetória':'Início',time:i/24}))
+}
 function readProgram(node:any,group='Sequência',out:ProgramStep[]=[]):ProgramStep[]{
  if(!node||typeof node!=='object')return out;
  const type=String(node.type||'').toLowerCase(),data=node.data||{};
