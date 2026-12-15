@@ -15,6 +15,9 @@ export const sections = [
 
 export const areas = ['Programação', 'CAD', 'Mecânica'];
 
+// Preserve the stored area key for existing boards and imports.
+export const areaLabel = (area: string) => area === 'CAD' ? 'Projeto' : area;
+
 export const stages = [
   'Planejada',
   'Em execução',
@@ -386,7 +389,7 @@ export function taskStructureError(items:Item[]):string|undefined{
  if(tasks.some(cycle))return 'Dependências e subtarefas formam um ciclo. Revise os vínculos.';
 }
 
-export const responsibilityGroups=[{area:'Mecânica',label:'Mecânicos'},{area:'CAD',label:'Projetistas (CAD)'},{area:'Programação',label:'Programadores'}] as const;
+export const responsibilityGroups=[{area:'Mecânica',label:'Mecânicos'},{area:'CAD',label:'Projetistas'},{area:'Programação',label:'Programadores'}] as const;
 export function activeResponsibles(items:Item[]){return items.filter(p=>p.section==='Pessoas'&&p.status==='Ativo')}
 export function taskOwnerLabel(i:Item,items:Item[]):string{
  const ids=taskOwnerIds(i,items),active=activeResponsibles(items);

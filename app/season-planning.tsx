@@ -28,7 +28,7 @@ const groups = [
  {title:'Conceito do robô',description:'Escolham a arquitetura e descrevam como construir e integrar.',fields:[
   ['drive','Drivetrain','Tipo de transmissão, dimensões, velocidade e estabilidade.'],
   ['mechanisms','Mecanismos e subsistemas','Intake, transporte, pontuação, endgame e suas interfaces, conforme o jogo.'],
-  ['cad','CAD e integração mecânica','Layout, embalagem, acessibilidade, manutenção, materiais e fabricação.'],
+  ['cad','Projeto e integração mecânica','Layout, embalagem, acessibilidade, manutenção, materiais e fabricação.'],
   ['software','Programação e controle','Arquitetura, visão, sensores, automação, driver controls e telemetria.'],
   ['electrical','Integração elétrica','Potência, fiação, proteção, posicionamento e requisitos de integração.'],
   ['tradeoffs','Alternativas e justificativas','Conceitos comparados, critérios de decisão e motivo da escolha.']]},
@@ -38,12 +38,12 @@ const groups = [
   ['fallback','Plano B','Soluções alternativas se um mecanismo ou estratégia falhar.'],
   ['safety','Segurança e conformidade','Verificações do manual, inspeção, testes e limites operacionais.']]},
  {title:'Execução e validação',description:'Organizem os próximos passos e definam os critérios de aprovação.',fields:[
-  ['milestones','Cronograma e marcos','Protótipo, congelamento do CAD, fabricação, integração e treino.'],
+  ['milestones','Cronograma e marcos','Protótipo, congelamento do projeto, fabricação, integração e treino.'],
   ['resources','Recursos e orçamento','Materiais, peças, máquinas, orçamento e disponibilidade.'],
   ['ownerProgramming','Responsável · Programação','Selecione uma pessoa cadastrada.'],
-  ['ownerCad','Responsável · CAD','Selecione uma pessoa cadastrada.'],
+  ['ownerCad','Responsável · Projeto','Selecione uma pessoa cadastrada.'],
   ['ownerMechanical','Responsável · Mecânica','Selecione uma pessoa cadastrada.'],
-  ['owners','Entregas e prazos','Programação, CAD e Mecânica: descreva as entregas e prazos.'],
+  ['owners','Entregas e prazos','Programação, Projeto e Mecânica: descreva as entregas e prazos.'],
   ['tests','Plano de testes','Ensaios, condições, critérios de aprovação e evidências.'],
   ['decisions','Registro de decisões','Data, decisão, justificativa e o que ainda precisa ser aprovado.']]}
 ] as const;

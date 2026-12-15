@@ -1,10 +1,11 @@
 'use client';
+import {areaLabel} from './model';
 import {useState} from 'react';
 import {taskOwnerIds,taskOwnerLabel,activeResponsibles,responsibilityGroups,subtasks,taskProgress,type Item} from './model';
 export function TaskPeople({item,items,disabled,onChange}:{item:Item;items:Item[];disabled:boolean;onChange:(i:Item)=>void}){
  const [query,Q]=useState(''),[individuals,I]=useState(false);
  const people=items.filter(i=>i.section==='Pessoas').sort((a,b)=>a.title.localeCompare(b.title,'pt-BR')),ids=taskOwnerIds(item,items),active=activeResponsibles(people),allSelected=active.length>0&&active.every(p=>ids.includes(p.id))&&ids.every(id=>active.some(p=>p.id===id));
- const visible=people.filter(p=>(p.status!=='Inativo'||ids.includes(p.id))&&[p.title,p.area].join(' ').toLowerCase().includes(query.toLowerCase()));
+ const visible=people.filter(p=>(p.status!=='Inativo'||ids.includes(p.id))&&[p.title,areaLabel(p.area)].join(' ').toLowerCase().includes(query.toLowerCase()));
  const summary=taskOwnerLabel(item,items);
  function update(next:string[]){const unique=[...new Set(next)];if(unique.length>30)return;const names=unique.map(n=>people.find(p=>p.id===n)?.title||'').filter(Boolean);onChange({...item,ownerIds:unique.join('|'),ownerId:unique[0]||'',owner:names.join(', ')})}
  function selectAll(){I(false);Q('');update(active.map(p=>p.id))}
@@ -15,7 +16,7 @@ export function TaskPeople({item,items,disabled,onChange}:{item:Item;items:Item[
  {active.length>30&&<small>O limite atual é de 30 responsáveis por registro; selecione até 30 pessoas.</small>}
  {ids.length>0?<div className="taskSelectionSummary"><small>Selecionados</small><strong>{summary||'Sem responsável'}</strong></div>:item.ownerIds===undefined&&item.owner?<small>Responsável anterior: {item.owner}. Selecione pessoas cadastradas para substituir.</small>:<small>Nenhum responsável selecionado.</small>}
  <button className="taskIndividualToggle" type="button" aria-expanded={!allSelected||individuals} onClick={()=>{if(allSelected)I(v=>!v);else I(true)}} disabled={!allSelected}> {allSelected?(individuals?'Ocultar seleção individual':'Editar seleção individual'):'Seleção individual'}</button>
- {(!allSelected||individuals)&&<><input aria-label="Buscar responsáveis" placeholder="Buscar pessoas" value={query} onChange={e=>Q(e.target.value)}/><div className="taskPeopleList">{visible.map(p=><label key={p.id}><input type="checkbox" checked={ids.includes(p.id)} disabled={disabled||(!ids.includes(p.id)&&(p.status==='Inativo'||ids.length>=30))} onChange={e=>change(p.id,e.target.checked)}/><span>{p.title}<small>{p.area||p.personKind||'Equipe'}{p.status==='Inativo'?' · Inativo':''}</small></span></label>)}{!visible.length&&<small>Nenhuma pessoa encontrada. Cadastre integrantes em Pessoas.</small>}</div></>}
+ {(!allSelected||individuals)&&<><input aria-label="Buscar responsáveis" placeholder="Buscar pessoas" value={query} onChange={e=>Q(e.target.value)}/><div className="taskPeopleList">{visible.map(p=><label key={p.id}><input type="checkbox" checked={ids.includes(p.id)} disabled={disabled||(!ids.includes(p.id)&&(p.status==='Inativo'||ids.length>=30))} onChange={e=>change(p.id,e.target.checked)}/><span>{p.title}<small>{areaLabel(p.area)||p.personKind||'Equipe'}{p.status==='Inativo'?' · Inativo':''}</small></span></label>)}{!visible.length&&<small>Nenhuma pessoa encontrada. Cadastre integrantes em Pessoas.</small>}</div></>}
  </div>
 }
 export function TaskFamily({item,items,disabled,onChange,onEdit,onAdd}:{item:Item;items:Item[];disabled:boolean;onChange:(i:Item)=>void;onEdit:(i:Item)=>void;onAdd:(i:Item)=>void}){

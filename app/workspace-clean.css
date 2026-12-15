@@ -8,3 +8,72 @@
 
 /* Acknowledgement of the people who established the SOS. */
 .shell.sos-workspace .sosLegacy{display:grid;gap:12px;padding:18px 20px;background:linear-gradient(115deg,#590C1B,#7D011C);border-radius:10px;color:#fff;border:1px solid #590C1B;margin-top:4px}.sosLegacyIntro{display:flex;align-items:center;gap:12px}.sosLegacyIntro img{object-fit:contain;flex:none}.shell.sos-workspace .sosLegacyIntro small{font-size:10px;letter-spacing:.12em;font-weight:700;color:#F7F1EC}.shell.sos-workspace .sosLegacyIntro h2{font-size:19px;margin:3px 0 0;color:#fff;font-weight:700}.shell.sos-workspace .sosLegacy p{max-width:950px;margin:0;padding:0;color:#F7F1EC;font-size:13px;line-height:1.6}.sosLegacyNames{display:flex;flex-wrap:wrap;gap:6px 10px}.shell.sos-workspace .sosLegacyNames span{font-size:12px;font-weight:650;line-height:1.4;border:1px solid #ffffff40;border-radius:5px;color:#fff;padding:6px 10px;background:#ffffff10}@media(max-width:600px){.shell.sos-workspace .sosLegacy{padding:14px}.sosLegacyNames{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.shell.sos-workspace .sosLegacyNames span{font-size:11px;overflow-wrap:anywhere}}
+
+/* Area and page hierarchy */
+.shell.sos-workspace {
+  --title-face: "Railroader", "Railroader Regular", var(--sos-display, "Arial Narrow"), sans-serif;
+}
+.shell.sos-workspace .sosArticle > .heading {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #590c1b24;
+  align-items: center;
+}
+.sos-workspace .sosTitle { flex: 1 1 320px; min-width: 0 }
+.sos-workspace .sosAreaName {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 750 11px/1.4 Arial, sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .14em;
+  color: #7d011c;
+}
+.sos-workspace .sosAreaName::before {
+  content: "";
+  width: 29px;
+  height: 11px;
+  transform: skewX(-22deg);
+  margin-left: 2px;
+  background: linear-gradient(90deg,#7d011c 0 26%,transparent 26% 37%,#c8502f 37% 63%,transparent 63% 74%,#d77229 74%);
+}
+.shell.sos-workspace .heading .sosTitle h1 {
+  font: 700 clamp(32px, 3.6vw, 50px)/1.08 var(--title-face);
+  text-transform: uppercase;
+  letter-spacing: .012em;
+  color: #590c1b;
+  margin: 5px 0 0;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.sos-workspace .sosTitle .sosPageDescription {font-size:14px;color:#584851;max-width:65ch}
+.sos-workspace .sosSectionHeading {flex-wrap:wrap;gap:4px 12px}
+.shell.sos-workspace .sosSectionHeading h2,
+.shell.sos-workspace #team-org-heading {
+  font: 700 clamp(22px,2vw,28px)/1.15 var(--title-face);
+  color: #590c1b;
+  letter-spacing: .015em;
+}
+.sos-workspace .sosSectionHeading small {font-size:12px;color:#675760}
+.sos-workspace .sosNavGroupToggle {
+  font: 700 17px/1.2 var(--title-face);
+  text-transform: uppercase;
+  letter-spacing: .055em;
+  padding-block:12px 8px;
+  color:#f7e6e0;
+}
+.sos-workspace .groupActive .sosNavGroupToggle {color:white}
+.sos-workspace .groupActive .sosNavGroupToggle svg {color:#ffb175}
+.shell.sos-workspace .sosQuickGrid button:is(:hover,:focus-visible) {
+  border-color:#c8502f;
+  box-shadow:0 4px 12px #590c1b12;
+}
+.shell.sos-workspace .sosQuickGrid button:is(:hover,:focus-visible) .sosQuickIcon {
+  background:#7d011c;
+  color:white;
+}
+@media(max-width:600px){
+  .shell.sos-workspace .sosArticle > .heading {gap:12px;padding-bottom:14px;margin-bottom:16px}
+  .sos-workspace .sosTitle {flex-basis:100%}
+  .sos-workspace .sosTitle .sosPageDescription {font-size:13px}
+  .sos-workspace .sosSectionHeading small {width:100%}
+}

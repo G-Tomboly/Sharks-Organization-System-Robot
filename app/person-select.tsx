@@ -1,4 +1,5 @@
 'use client';
+import {areaLabel} from './model';
 import type {Item} from './model';
 export function validCadUrl(value?:string):boolean {
  if(!value?.trim())return false;
@@ -14,6 +15,6 @@ export function PersonSelect({items,name,personId,onChange,label='Responsável',
  <option value="">Sem responsável</option>
  {name&&!current&&<option value="__legacy__" disabled>{name} · registro anterior</option>}
  {current&&current.status==='Inativo'&&<option value={current.id} disabled>{current.title} · Inativo</option>}
- {active.map(p=><option value={p.id} key={p.id}>{p.title}{p.area?' · '+p.area:''}{p.personKind==='Técnico'||p.staffKind==='Técnico'?' · Técnico':''}</option>)}
+ {active.map(p=><option value={p.id} key={p.id}>{p.title}{p.area?' · '+areaLabel(p.area):''}{p.personKind==='Técnico'||p.staffKind==='Técnico'?' · Técnico':''}</option>)}
  </select>{!active.length&&<small className="fieldHelp">Cadastre pessoas ativas na seção Pessoas para atribuir responsáveis.</small>}</label>
 }

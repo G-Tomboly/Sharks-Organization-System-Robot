@@ -1,3 +1,4 @@
+import {areaLabel} from './model';
 import {hasArea,areas,options,monday,readiness,taskLinks,type Board,type Item} from './model';
 export const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
 export const examples=['Quais tarefas estão atrasadas?','Saúde do robô','Agenda de hoje','Estoque baixo','Documentação','Criar tarefa: Calibrar PID; área: Programação; responsável: Guilherme; prazo: amanhã','Reservar robô: Testar autônomo; área: Programação; data: amanhã; início: 14:00; fim: 15:00','Concluir tarefa: Calibrar PID','Registrar falha: Swerve desalinhado; área: Mecânica','Registrar teste: Teste de trajetória; área: Programação; subsistema: Swerve; resultado: Aprovado; ambiente: Robô real','Solicitar compra: Correia; área: Mecânica; custo: 50','Meta da semana: Validar o autônomo'];
@@ -26,7 +27,7 @@ export function interpret(message:string,board:Board,d=today(),makeId=()=>crypto
  const create:Record<string,string>={'criar tarefa':'Tarefas','nova tarefa':'Tarefas','reservar robo':'Agenda do robô','registrar falha':'Falhas','registrar teste':'Testes','solicitar compra':'Compras','cadastrar torneio':'Competição','cadastrar subsistema':'Subsistemas'};
  if(create[verb]){
   const section=create[verb];if(!title)return {text:'Informe o título após os dois-pontos.'};
-  const area=hasArea(section)?areas.find(a=>normalize(a)===normalize(get('area'))):'';if(hasArea(section)&&!area)return {text:'Informe a área: '+areas.join(', ')+'.'};
+  const area=hasArea(section)?areas.find(a=>[a,areaLabel(a)].some(label=>normalize(label)===normalize(get('area')))):'';if(hasArea(section)&&!area)return {text:'Informe a área: '+areas.map(areaLabel).join(', ')+'.'};
   const when=get('data','prazo');const dt=when?date(when,d):d;if(!dt)return {text:'Data inválida. Use AAAA-MM-DD, hoje ou amanhã.'};
   const i:Item={id:makeId(),section,title,area:area||'',owner:section==='Competição'?'':get('responsavel'),status:options[section][0],date:dt,week:monday(dt),start:'',end:'',note:get('detalhes','nota'),block:''};
   if(section==='Agenda do robô'){i.start=get('inicio');i.end=get('fim');if(!when||!/^([01]\d|2[0-3]):[0-5]\d$/.test(i.start)||!/^([01]\d|2[0-3]):[0-5]\d$/.test(i.end)||i.start>=i.end||dt<d)return {text:'Informe data futura ou de hoje, início e fim válidos (HH:MM).'};if(items.some(x=>x.section===section&&x.date===dt&&x.start<i.end&&i.start<x.end))return {text:'O robô já está reservado nesse intervalo.'}}
@@ -36,13 +37,13 @@ export function interpret(message:string,board:Board,d=today(),makeId=()=>crypto
   if(section==='Competição')i.matchKind='Torneio';return {text:'Revise o novo registro antes de salvar.',item:i};
  }
  if(/saude|prontidao|status do robo|robot health/.test(q))return {text:lines(items.filter(i=>i.section==='Subsistemas'),i=>`${i.title}: ${readiness(i,items).status}`)};
- if(/atrasad/.test(q))return {text:lines(tasks.filter(i=>i.status!=='Concluído'&&i.date<d),i=>`${i.title} — ${i.owner||i.area} — prazo ${i.date}`)};
+ if(/atrasad/.test(q))return {text:lines(tasks.filter(i=>i.status!=='Concluído'&&i.date<d),i=>`${i.title} — ${i.owner||areaLabel(i.area)} — prazo ${i.date}`)};
  if(/bloquead|impedimento/.test(q))return {text:lines(tasks.filter(i=>i.status!=='Concluído'&&(i.block||taskLinks(i).some(id=>items.find(x=>x.id===id)?.status!=='Concluído'))),i=>`${i.title} — ${i.block||'Dependência pendente'}`)};
  if(/agenda|reservas|horario/.test(q))return {text:lines(items.filter(i=>i.section==='Agenda do robô'&&(q.includes('hoje')?i.date===d:q.includes('amanha')?i.date===plus(d,1):i.date>=d)).sort((a,b)=>(a.date+a.start).localeCompare(b.date+b.start)),i=>`${i.date} ${i.start}–${i.end} — ${i.title}`)};
  if(/inventario|estoque/.test(q))return {text:lines(items.filter(i=>i.section==='Inventário'&&(!q.includes('baixo')||!!i.minimum&&Number(i.quantity)<=Number(i.minimum))),i=>`${i.title} — ${i.quantity||'0'} un. — ${i.location||'Local não informado'}`)};
  if(/documentacao|documentos/.test(q))return {text:lines(items.filter(i=>i.section==='Documentação'),i=>`${i.title} — ${i.status}${i.evidence?' — '+i.evidence:''}`)};
  if(/falhas|problemas/.test(q))return {text:lines(items.filter(i=>i.section==='Falhas'&&i.status!=='Resolvida'),i=>`${i.title} — ${i.status}`)};
  if(/resumo|progresso|situacao|relatorio/.test(q)){const week=tasks.filter(i=>i.week===board.week);return {text:`Meta: ${board.goal}\nSemana: ${week.filter(i=>i.status==='Concluído').length}/${week.length} tarefas concluídas.\n${tasks.filter(i=>i.date<d&&i.status!=='Concluído').length} atrasadas; ${items.filter(i=>i.section==='Falhas'&&i.status!=='Resolvida').length} falhas abertas.\n${items.filter(i=>i.section==='Subsistemas'&&readiness(i,items).status==='Validado no robô').length}/${items.filter(i=>i.section==='Subsistemas').length} subsistemas validados.`}}
- if(/tarefas/.test(q)){const who=title||text.match(/tarefas (?:de|do|da) (.+)/i)?.[1]||'';return {text:lines(tasks.filter(i=>i.status!=='Concluído'&&(!who||normalize(i.owner).includes(normalize(who))||normalize(i.area)===normalize(who))&&(!q.includes('hoje')||i.date===d)),i=>`${i.title} — ${i.status} — ${i.owner||i.area} — ${i.date}`)}}
+ if(/tarefas/.test(q)){const who=title||text.match(/tarefas (?:de|do|da) (.+)/i)?.[1]||'';return {text:lines(tasks.filter(i=>i.status!=='Concluído'&&(!who||normalize(i.owner).includes(normalize(who))||[i.area,areaLabel(i.area)].some(label=>normalize(label)===normalize(who)))&&(!q.includes('hoje')||i.date===d)),i=>`${i.title} — ${i.status} — ${i.owner||areaLabel(i.area)} — ${i.date}`)}}
  return {text:'Posso consultar tarefas, agenda, falhas e saúde do robô, ou criar e atualizar registros. Use um dos exemplos abaixo. Para frases livres, ative a integração opcional com IA.'};
 }

@@ -1,3 +1,4 @@
+import {areaLabel} from './model';
 import {areas,options,monday,type Item,type Board} from './model';
 export type ImportSection='Inventário'|'Compras'|'Testes';
 export const isImportSection=(s:string):s is ImportSection=>['Inventário','Compras','Testes'].includes(s);
@@ -29,7 +30,7 @@ export function convertRows(section:ImportSection,sheet:Sheet,header:number,mapp
  const errors:string[]=[],warnings:string[]=[];const date=v.date?dateValue(v.date):today;
  const item:Item={id:id(),section,title:v.title||'',area:'',status:options[section][0],owner:v.owner||'',date:date||today,week:monday(date||today),start:'',end:'',note:v.note||'',block:''};
  if(!item.title)errors.push('Nome ausente');if(!date)errors.push('Data inválida');if(!v.date)warnings.push('Data de importação usada');
- if(v.area){item.area=areas.find(a=>norm(a)===norm(v.area!))||'';if(!item.area)warnings.push('Área não reconhecida: '+v.area)}
+ if(v.area){item.area=areas.find(a=>[a,areaLabel(a)].some(label=>norm(label)===norm(v.area!)))||'';if(!item.area)warnings.push('Área não reconhecida: '+v.area)}
  if(v.status){const status=options[section].find(a=>norm(a)===norm(v.status!))||statusAliases[section][norm(v.status)];if(status)item.status=status;else errors.push('Situação desconhecida: '+v.status);}
  for(const k of ['code','category','supplier','manufacturer','location','version','evidence'] as const)if(v[k])item[k]=v[k];
  if(item.evidence&&!/^https?:\/\//i.test(item.evidence))errors.push('Link deve começar com http:// ou https://');
